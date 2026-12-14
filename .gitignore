@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+.dev.vars*
+.env*
+tmp/
+
+# Las campañas reales tienen datos de terceros: no van al repositorio.
+campanas/*
+!campanas/ejemplo.json
+!campanas/guion-ejemplo.md

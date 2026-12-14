@@ -1,0 +1,181 @@
+// _armazon.scss — barra, menú, contenido y pie.
+//
+// Móvil primero: el panel se usa desde el teléfono, así que el menú es una
+// fila que pasa a una segunda línea en vez de una barra lateral o una tira que
+// se desliza.
+
+.p-cuerpo {
+  min-height: 100vh;
+  background: var(--p-fondo);
+  color: var(--p-tinta);
+  font-family: var(--p-fuente);
+  font-size: var(--p-t-cuerpo);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+.p-limite {
+  width: 100%;
+  max-width: 1100px;
+  margin-inline: auto;
+  padding-inline: 1rem;
+
+  @media (min-width: 48rem) {
+    padding-inline: 2rem;
+  }
+}
+
+// --- Barra superior --------------------------------------------------------
+.p-barra {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--p-barra);
+  border-bottom: 1px solid var(--p-linea);
+
+  &__fila {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 56px;
+  }
+
+  &__marca {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    margin-right: auto;
+    color: var(--p-tinta);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: var(--p-t-peq);
+
+    img {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+  }
+
+  &__nombre {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // «Panel» en el acento: dice de un vistazo que esto es el panel.
+  &__panel {
+    color: var(--p-acento-texto);
+    flex-shrink: 0;
+  }
+
+  form {
+    display: contents;
+  }
+}
+
+// --- Menú ------------------------------------------------------------------
+.p-menu {
+  background: var(--p-barra);
+  border-bottom: 1px solid var(--p-linea);
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.25rem;
+    list-style: none;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--p-toque);
+    padding: 0 0.75rem;
+    color: var(--p-tinta-2);
+    text-decoration: none;
+    font-size: var(--p-t-peq);
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--p-tinta);
+    }
+
+    &[aria-current='page'] {
+      color: var(--p-acento-texto);
+      border-bottom-color: var(--p-acento-texto);
+    }
+  }
+}
+
+// --- Contenido -------------------------------------------------------------
+.p-principal {
+  padding-block: 1.5rem 3rem;
+}
+
+.p-titulo {
+  font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  margin-bottom: 0.4rem;
+}
+
+.p-entradilla {
+  color: var(--p-tinta-2);
+  font-size: var(--p-t-peq);
+  margin-bottom: 1.5rem;
+  max-width: 56ch;
+}
+
+.p-seccion {
+  margin-top: 2rem;
+
+  &__titulo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+    font-size: var(--p-t-cuerpo);
+    font-weight: 600;
+    margin-bottom: 0.9rem;
+  }
+
+  &__extra {
+    font-size: var(--p-t-micro);
+    font-weight: 400;
+  }
+}
+
+.p-tarjeta {
+  padding: 1.25rem;
+  background: var(--p-tarjeta);
+  border: 1px solid var(--p-linea);
+  border-radius: var(--p-r-img);
+}
+
+.p-vacio {
+  color: var(--p-tinta-3);
+  font-size: var(--p-t-peq);
+}
+
+// --- Pie -------------------------------------------------------------------
+.p-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 3rem;
+  padding-block: 1.25rem 2rem;
+  border-top: 1px solid var(--p-linea);
+  font-size: var(--p-t-micro);
+  color: var(--p-tinta-3);
+
+  a {
+    color: var(--p-tinta-2);
+  }
+}

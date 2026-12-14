@@ -1,0 +1,108 @@
+---
+/**
+ * <prefijo>/prospectos/nuevo — agregar un prospecto a mano, en una campaña que
+ * ya existe o en una nueva («Centro» → centro-2026-12). Al guardarlo se abre
+ * su ficha en «Ubicación». Lo escrito vuelve intacto si algo falta.
+ */
+import Panel from '../../../layouts/Panel.astro';
+import Subnav from '../../../prospectos/Subnav.astro';
+import { baseDeDatos, mensaje } from '../../../nucleo/entorno';
+import { rutaPanel } from '../../../nucleo/ruta';
+import { leerCampanas, type Campana } from '../../../prospectos/leer';
+import { crearProspecto, NUEVA_CAMPANA, type ValoresNuevo } from '../../../prospectos/escribir';
+import { cfgProspectos, contexto, estadoDe, textoDe, tintaSobre } from '../../../prospectos/panel';
+import '../../../../estilos/prospectos.scss';
+
+export const prerender = false;
+
+const cfg = cfgProspectos();
+let error = '';
+let v: Partial<ValoresNuevo> = {};
+const db = baseDeDatos(Astro.locals);
+
+if (Astro.request.method === 'POST') {
+  try {
+    const f = await Astro.request.formData();
+    v = Object.fromEntries([...f.entries()].map(([k, x]) => [k, String(x)])) as Partial<ValoresNuevo>;
+    const r = await crearProspecto(db, cfg, { negocio: '', campana: '', ...v }, contexto());
+    if (r.ok && r.id) return Astro.redirect(`${rutaPanel(`/prospectos/${r.id}`)}?ok=creado#ubicacion`, 303);
+    error = textoDe(r);
+    Astro.response.status = estadoDe(r);
+  } catch (fallo) {
+    console.error('[prospectos] crear:', mensaje(fallo));
+    error = 'No se pudo guardar en este momento. Lo escrito sigue aquí: inténtalo otra vez en un minuto.';
+    Astro.response.status = 500;
+  }
+}
+
+let campanas: Campana[] = [];
+try {
+  campanas = await leerCampanas(db);
+} catch (fallo) {
+  console.error('[prospectos] campañas:', mensaje(fallo));
+}
+const elegida = v.campana ?? Astro.url.searchParams.get('c') ?? campanas[0]?.id ?? NUEVA_CAMPANA;
+const nivel = Number(v.nivel ?? cfg.nivelNuevo);
+const canal = v.canal ?? cfg.canales[0];
+---
+
+<Panel titulo="Nuevo prospecto" seccion="prospectos">
+  <Subnav activa="nuevo" />
+  <h1 class="p-titulo">Un prospecto nuevo</h1>
+  {error && <p class="p-error" role="alert">{error}</p>}
+
+  <form method="post" class="pr-form pr-rejilla">
+    <label class="p-campo">
+      <span class="p-campo__etiqueta">Campaña</span>
+      <select name="campana" id="pr-campana">
+        {campanas.map((c) => <option value={c.id} selected={c.id === elegida}>{c.nombre} ({c.prospectos})</option>)}
+        <option value={NUEVA_CAMPANA} selected={elegida === NUEVA_CAMPANA || !campanas.length}>+ Una campaña nueva…</option>
+      </select>
+    </label>
+    <label class="p-campo" id="pr-zona">
+      <span class="p-campo__etiqueta">Nombre de la campaña nueva <span class="p-campo__ayuda">(la zona o la búsqueda: «Centro»)</span></span>
+      <input name="zona" value={v.zona ?? ''} maxlength="80" />
+    </label>
+    <label class="p-campo"><span class="p-campo__etiqueta">Negocio</span><input name="negocio" required maxlength="160" value={v.negocio ?? ''} /></label>
+    <label class="p-campo"><span class="p-campo__etiqueta">Categoría</span><input name="categoria" value={v.categoria ?? ''} placeholder="Ej.: café, barbería, veterinaria" /></label>
+    <label class="p-campo"><span class="p-campo__etiqueta">Barrio</span><input name="barrio" value={v.barrio ?? ''} /></label>
+    <label class="p-campo"><span class="p-campo__etiqueta">Dirección</span><input name="direccion" value={v.direccion ?? ''} /></label>
+    <label class="p-campo">
+      <span class="p-campo__etiqueta">Escribir por</span>
+      <select name="canal">{cfg.canales.map((c) => <option selected={c === canal}>{c}</option>)}</select>
+    </label>
+    <label class="p-campo"><span class="p-campo__etiqueta">Enlace del chat <span class="p-campo__ayuda">(o el número)</span></span><input name="enlace" value={v.enlace ?? ''} placeholder="https://… o 300 000 0000" /></label>
+    <label class="p-campo"><span class="p-campo__etiqueta">Instagram</span><input name="instagram" value={v.instagram ?? ''} placeholder="@usuario o enlace" /></label>
+    <label class="p-campo"><span class="p-campo__etiqueta">Facebook</span><input name="facebook" value={v.facebook ?? ''} placeholder="https://www.facebook.com/…" /></label>
+    <label class="p-campo"><span class="p-campo__etiqueta">Teléfono</span><input name="telefono" value={v.telefono ?? ''} /></label>
+    <label class="p-campo"><span class="p-campo__etiqueta">Página web</span><input name="web" value={v.web ?? ''} /></label>
+    <label class="p-campo pr-ancho"><span class="p-campo__etiqueta">Lo que vimos <span class="p-campo__ayuda">(el gancho para escribirle)</span></span><textarea name="gancho" rows="2">{v.gancho ?? ''}</textarea></label>
+    <label class="p-campo pr-ancho"><span class="p-campo__etiqueta">Primer mensaje <span class="p-campo__ayuda">(opcional)</span></span><textarea name="mensaje" rows="4">{v.mensaje ?? ''}</textarea></label>
+    <fieldset class="pr-niveles pr-ancho">
+      <legend>{cfg.textos.nivel}</legend>
+      {cfg.niveles.map((n) => (
+        <label>
+          <input type="radio" name="nivel" value={n.id} checked={n.id === nivel} />
+          <i class="pr-nivel" style={`--n:${n.color ?? 'var(--p-tarjeta-2)'};--t:${tintaSobre(n.color)}`}>{n.id}</i>
+          <span>{n.etiqueta}</span>
+        </label>
+      ))}
+    </fieldset>
+    <p class="p-nota pr-ancho">Al guardarlo se abre su ficha para ubicarlo en el mapa.</p>
+    <div class="pr-ancho"><button class="p-boton p-boton--acento" type="submit">Agregar el prospecto</button></div>
+  </form>
+</Panel>
+
+<script>
+  /* El nombre de la campaña nueva solo cuando se elige «+ Una campaña nueva…». */
+  const s = document.getElementById('pr-campana') as HTMLSelectElement | null;
+  const z = document.getElementById('pr-zona');
+  const sync = () => {
+    if (!s || !z) return;
+    z.hidden = s.value !== '__nueva';
+    const i = z.querySelector('input');
+    if (i) i.required = s.value === '__nueva';
+  };
+  s?.addEventListener('change', sync);
+  sync();
+</script>

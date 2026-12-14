@@ -1,0 +1,403 @@
+---
+/**
+ * <prefijo>/prospectos/[id] — la ficha de un prospecto: dónde y cómo
+ * escribirle, lo que vimos, el primer mensaje, la llamada, el nivel, la
+ * ubicación, el seguimiento y el historial.
+ *
+ * Todos los formularios mandan `accion` y la `version` que se leyó: si otra
+ * pestaña guardó antes, 409 y nada se pisa (src/prospectos/escribir.ts).
+ */
+import Panel from '../../../layouts/Panel.astro';
+import Subnav from '../../../prospectos/Subnav.astro';
+import config from 'virtual:panel/config';
+import { baseDeDatos, mensaje } from '../../../nucleo/entorno';
+import { formatearFecha, formatearPrecio } from '../../../nucleo/regional';
+import { rutaPanel } from '../../../nucleo/ruta';
+import { campanaPorId, centroDeCampana, eventosDe, prospectoPorId, type Campana, type Evento, type FilaProspecto } from '../../../prospectos/leer';
+import { aplicarAccion } from '../../../prospectos/escribir';
+import {
+  ASISTIO,
+  cuandoLlamada,
+  esEnlace,
+  etapaDe,
+  etiquetaEtapa,
+  etiquetaRubro,
+  EVENTOS,
+  nivelEfectivo,
+  RESULTADO,
+  selloEn,
+  TEMPERATURA,
+  ultimaLlamada,
+} from '../../../prospectos/modelo';
+import { cfgProspectos, contexto, estadoDe, GEO, LEAFLET, textoDe, tintaSobre } from '../../../prospectos/panel';
+import '../../../../estilos/prospectos.scss';
+
+export const prerender = false;
+
+const id = Number(Astro.params.id);
+if (!Number.isInteger(id) || id < 1) return new Response(null, { status: 404 });
+const cfg = cfgProspectos();
+const db = baseDeDatos(Astro.locals);
+
+const OK: Record<string, string> = {
+  creado: 'Prospecto agregado. Ubícalo en el mapa.',
+  mensaje: 'Mensaje guardado.',
+  enviado: 'Primer mensaje enviado: el seguimiento queda agendado.',
+  seguimiento: 'Seguimiento guardado.',
+  nivel: `${cfg.textos.nivel} cambiado.`,
+  ubicar: 'Ubicación guardada.',
+  agendar: 'Llamada agendada.',
+  registrar: 'Llamada registrada.',
+  contacto: 'Contacto guardado.',
+  notas: 'Notas guardadas.',
+  evento: 'Anotado.',
+};
+
+let error = '';
+let ancla = '';
+if (Astro.request.method === 'POST') {
+  try {
+    const f = await Astro.request.formData();
+    const datos = Object.fromEntries([...f.entries()].map(([k, x]) => [k, String(x)]));
+    const actual = await prospectoPorId(db, id);
+    if (!actual) return new Response(null, { status: 404 });
+    const accion = String(datos.accion ?? '');
+    const r = await aplicarAccion(db, cfg, actual, accion, datos, contexto());
+    if (r.ok) return Astro.redirect(`${rutaPanel(`/prospectos/${id}`)}?ok=${encodeURIComponent(accion)}${r.ancla ?? ''}`, 303);
+    error = textoDe(r);
+    ancla = r.ancla ?? '';
+    Astro.response.status = estadoDe(r);
+  } catch (fallo) {
+    console.error('[prospectos] ficha:', mensaje(fallo));
+    error = 'No se pudo guardar en este momento. Inténtalo otra vez en un minuto.';
+    Astro.response.status = 500;
+  }
+}
+
+let p: FilaProspecto | null = null;
+let eventos: Evento[] = [];
+let campana: Campana | null = null;
+let centro: [number, number] | null = null;
+try {
+  p = await prospectoPorId(db, id);
+  if (p) [eventos, campana, centro] = await Promise.all([eventosDe(db, id), campanaPorId(db, p.campana), p.lat === null ? centroDeCampana(db, p.campana) : null]);
+} catch (fallo) {
+  console.error('[prospectos] leer ficha:', mensaje(fallo));
+}
+if (!p) return new Response(null, { status: 404 });
+
+const ok = OK[Astro.url.searchParams.get('ok') ?? ''] ?? '';
+const nivel = nivelEfectivo(cfg, p.nivel, p.nivel_investigacion);
+const nivelInv = p.nivel_investigacion !== null ? nivelEfectivo(cfg, null, p.nivel_investigacion) : null;
+const estiloNivel = (c: string | null) => `--n:${c ?? 'var(--p-tarjeta-2)'};--t:${tintaSobre(c)}`;
+const llamada = ultimaLlamada(eventos);
+const agendada = llamada && llamada.datos.estado === 'agendada' ? llamada.datos : null;
+const tarde = !!agendada && String(agendada.fecha) <= selloEn(config.regional.zona, 120);
+const enInicio = p.etapa === etapaDe(cfg, 'inicio');
+const medio = (m: unknown) => cfg.llamada.medios.find((x) => x.id === m)?.etiqueta ?? String(m ?? '');
+let inv: { fecha?: string; perfiles?: Array<{ red?: string; url?: string; nota?: string }>; origen?: string; creado?: string } = {};
+try {
+  inv = JSON.parse(p.investigacion || '{}');
+} catch {
+  /* una investigación rota no tumba la ficha */
+}
+const perfiles = Array.isArray(inv.perfiles) ? inv.perfiles : [];
+const mapsDe = p.lat !== null ? `${p.lat},${p.lng}` : p.direccion ? [p.direccion, cfg.mapa?.ciudad].filter(Boolean).join(', ') : '';
+const enMaps = mapsDe ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsDe)}` : null;
+const volver = `${rutaPanel('/prospectos')}?c=${encodeURIComponent(p.campana)}${p.rubro ? `&r=${encodeURIComponent(p.rubro)}` : ''}`;
+const enlaceCorto = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '');
+const MINI = cfg.mapa
+  ? {
+      lat: p.lat,
+      lng: p.lng,
+      nivel: nivel.id,
+      color: nivel.color,
+      tinta: tintaSobre(nivel.color),
+      centro: centro ?? (campana?.origen_lat != null ? [campana.origen_lat, campana.origen_lng] : cfg.mapa.centro),
+      zoom: cfg.mapa.zoom,
+      pais: cfg.mapa.pais,
+      ciudad: cfg.mapa.ciudad,
+    }
+  : null;
+---
+
+<Panel titulo={p.negocio} seccion="prospectos">
+  <Subnav activa="lista" consulta={`c=${encodeURIComponent(p.campana)}`} />
+  <p class="pr-migas">
+    <a href={volver}>← {campana?.nombre ?? p.campana}</a> · {p.codigo}{p.puesto !== null && ` · puesto ${p.puesto}`}{p.rubro && cfg.rubros.length ? ` · ${etiquetaRubro(cfg, p.rubro)}` : ''}
+  </p>
+  <header class="pr-cabeza">
+    <div>
+      <h1 class="p-titulo">{p.negocio}</h1>
+      {p.categoria && <p class="pr-sub">{p.categoria}</p>}
+    </div>
+    <p class="pr-etiquetas">
+      <span class="pr-nivel-largo"><i class="pr-nivel" style={estiloNivel(nivel.color)}>{nivel.id}</i>{nivel.etiqueta}</span>
+      <span class="pr-etapa" data-etapa={p.etapa}>{etiquetaEtapa(cfg, p.etapa)}</span>
+      {p.estado_redes && <span class="pr-etapa">{p.estado_redes}</span>}
+    </p>
+  </header>
+  {ok && <p class="p-exito" role="status">{ok}</p>}
+  {error && <p class="p-error" role="alert" data-ancla={ancla}>{error}</p>}
+
+  <div class="pr-dos">
+    <section class="p-tarjeta pr-bloque" id="contacto">
+      <h2 class="p-seccion__titulo">Dónde y cómo</h2>
+      <p><b>Dirección</b>{p.direccion || 'Sin dato'}{p.dir_fuente && <span class="pr-sub"> ({p.dir_fuente})</span>}{enMaps && <><br /><a href={enMaps} target="_blank" rel="noopener">Abrir en Google Maps</a></>}</p>
+      <p><b>Barrio</b>{p.barrio ?? ''}{p.distancia_km !== null && ` · ${p.distancia_km} km del punto de partida`}</p>
+      <p><b>Escribir por</b>{esEnlace(p.enlace) ? <a class="p-boton p-boton--linea p-boton--chico" href={p.enlace} target="_blank" rel="noopener">Abrir {p.canal || 'el chat'}</a> : (p.canal ?? '')}</p>
+      {p.respaldo && <p><b>Respaldo</b>{p.respaldo}</p>}
+      <p>
+        <b>Redes y web</b>
+        {[p.instagram, p.facebook, p.tiktok, p.web && !/^https?:/i.test(p.web) && /^[\w.-]+\.[a-z]{2,}/i.test(p.web) ? `https://${p.web}` : p.web].filter(esEnlace).map((u, i) => (
+          <>{i > 0 && <br />}<a href={u} target="_blank" rel="noopener">{enlaceCorto(u!)}</a></>
+        ))}
+        {![p.instagram, p.facebook, p.tiktok, p.web].some(Boolean) && 'Ninguna verificada'}
+      </p>
+      {p.telefono && <p><b>Teléfono</b>{p.telefono}</p>}
+      {(p.correo || p.correo_fuente) && <p><b>Correo</b>{p.correo}{p.correo_fuente && <><br /><span class="pr-sub">{p.correo_fuente}</span></>}</p>}
+      <details class="pr-detalles" open={ancla === '#contacto'}>
+        <summary>Editar el contacto{p.contacto_editado ? ' · editado a mano' : ''}</summary>
+        <form method="post" class="pr-form pr-rejilla">
+          <input type="hidden" name="accion" value="contacto" /><input type="hidden" name="version" value={p.version} />
+          <label class="p-campo"><span class="p-campo__etiqueta">Escribir por</span>
+            <select name="canal">
+              <option value="" selected={!p.canal}>Sin definir</option>
+              {p.canal && !cfg.canales.includes(p.canal) && <option selected>{p.canal}</option>}
+              {cfg.canales.map((c) => <option selected={c === p!.canal}>{c}</option>)}
+            </select>
+          </label>
+          <label class="p-campo"><span class="p-campo__etiqueta">Enlace del chat</span><input name="enlace" value={p.enlace ?? ''} placeholder="https://… o el número" /></label>
+          <label class="p-campo"><span class="p-campo__etiqueta">Teléfono</span><input name="telefono" value={p.telefono ?? ''} /></label>
+          <label class="p-campo"><span class="p-campo__etiqueta">Correo</span><input name="correo" value={p.correo ?? ''} placeholder="Uno o varios, separados por coma" /></label>
+          <label class="p-campo"><span class="p-campo__etiqueta">Dónde encontramos el correo</span><input name="correo_fuente" value={p.correo_fuente ?? ''} /></label>
+          <label class="p-campo"><span class="p-campo__etiqueta">Respaldo</span><input name="respaldo" value={p.respaldo ?? ''} placeholder="Otro canal, si el primero no responde" /></label>
+          <label class="p-campo"><span class="p-campo__etiqueta">Dirección</span><input name="direccion" value={p.direccion ?? ''} /></label>
+          <label class="p-campo"><span class="p-campo__etiqueta">Barrio</span><input name="barrio" value={p.barrio ?? ''} /></label>
+          <label class="p-campo"><span class="p-campo__etiqueta">Instagram</span><input name="instagram" value={p.instagram ?? ''} placeholder="@usuario o enlace" /></label>
+          <label class="p-campo"><span class="p-campo__etiqueta">Facebook</span><input name="facebook" value={p.facebook ?? ''} /></label>
+          <label class="p-campo"><span class="p-campo__etiqueta">TikTok</span><input name="tiktok" value={p.tiktok ?? ''} placeholder="@usuario o enlace" /></label>
+          <label class="p-campo"><span class="p-campo__etiqueta">Página web</span><input name="web" value={p.web ?? ''} /></label>
+          <p class="p-nota pr-ancho">Un número sin enlace se vuelve wa.me; un @usuario, el enlace de su red. Cambiar la dirección no mueve el punto del mapa: ajústalo en Ubicación.</p>
+          <div class="pr-ancho"><button class="p-boton p-boton--acento" type="submit">Guardar el contacto</button></div>
+        </form>
+      </details>
+    </section>
+
+    <section class="p-tarjeta pr-bloque" id="notas">
+      <h2 class="p-seccion__titulo">Lo que vimos</h2>
+      <p><b>Gancho</b>{p.gancho ?? ''}</p>
+      <p class="pr-pre"><b>Nota de la verificación</b>{p.nota ?? ''}</p>
+      <details class="pr-detalles" open={ancla === '#notas'}>
+        <summary>Editar las notas{p.notas_editadas ? ' · editadas a mano' : ''}</summary>
+        <form method="post" class="pr-form">
+          <input type="hidden" name="accion" value="notas" /><input type="hidden" name="version" value={p.version} />
+          <label class="p-campo"><span class="p-campo__etiqueta">Gancho</span><textarea name="gancho" rows="3">{p.gancho ?? ''}</textarea></label>
+          <label class="p-campo"><span class="p-campo__etiqueta">Nota de la verificación</span><textarea name="nota" rows="5">{p.nota ?? ''}</textarea></label>
+          <p class="p-nota">Recargar la campaña ya no cambia lo que edites aquí.</p>
+          <button class="p-boton p-boton--acento" type="submit">Guardar las notas</button>
+        </form>
+      </details>
+    </section>
+  </div>
+
+  {(enInicio || p.mensaje) && (
+    <section class="p-tarjeta pr-bloque" id="mensaje">
+      <h2 class="p-seccion__titulo">Primer mensaje</h2>
+      {enInicio ? (
+        <form method="post" class="pr-form">
+          <input type="hidden" name="version" value={p.version} />
+          <textarea class="pr-mensaje" name="mensaje" id="pr-texto-mensaje" rows="8" aria-label="Primer mensaje">{p.mensaje ?? ''}</textarea>
+          <p class="p-nota">
+            Se puede editar hasta que lo marques como enviado.{/\[tu nombre\]/i.test(p.mensaje ?? '') && ' Cambia [tu nombre] antes de enviarlo.'}{p.mensaje_editado ? ' Editado en el panel: recargar la campaña no lo cambia.' : ''}
+          </p>
+          <div class="pr-botones">
+            <button class="p-boton p-boton--linea" type="button" data-copiar="pr-texto-mensaje">Copiar mensaje</button>
+            {esEnlace(p.enlace) && <a class="p-boton p-boton--linea" href={p.enlace} target="_blank" rel="noopener">Abrir el chat</a>}
+            <button class="p-boton p-boton--linea" type="submit" name="accion" value="mensaje">Guardar cambios</button>
+            <button class="p-boton p-boton--acento" type="submit" name="accion" value="enviado">Ya lo envié</button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <textarea class="pr-mensaje" readonly rows="5" aria-label="Primer mensaje enviado">{p.mensaje}</textarea>
+          <p class="p-nota">Quedó fijo al registrar el primer contacto.</p>
+        </>
+      )}
+    </section>
+  )}
+
+  <div class="pr-dos">
+    <section class="p-tarjeta pr-bloque" id="llamada">
+      <h2 class="p-seccion__titulo">La llamada</h2>
+      {agendada ? (
+        <p class={tarde ? 'pr-vence' : 'pr-bien'} data-llamada="agendada">
+          Agendada · {cuandoLlamada(String(agendada.fecha), config.regional.locale)} · {medio(agendada.medio)}{tarde && ' · ya pasó: falta registrarla'}
+        </p>
+      ) : (
+        llamada && <p class="pr-sub">Última: {llamada.evento.texto.split('\n')[0]}</p>
+      )}
+      <details class="pr-detalles" open={!agendada}>
+        <summary>{agendada ? 'Cambiar la fecha' : 'Agendar la llamada'}</summary>
+        <form method="post" class="pr-form">
+          <input type="hidden" name="accion" value="agendar" /><input type="hidden" name="version" value={p.version} />
+          <div class="pr-fila">
+            <label class="p-campo"><span class="p-campo__etiqueta">Fecha</span><input type="date" name="fecha" required value={agendada ? String(agendada.fecha).slice(0, 10) : ''} /></label>
+            <label class="p-campo"><span class="p-campo__etiqueta">Hora</span><input type="time" name="hora" required value={agendada ? String(agendada.fecha).slice(11, 16) : ''} /></label>
+            <label class="p-campo"><span class="p-campo__etiqueta">Medio</span>
+              <select name="medio">{cfg.llamada.medios.map((m) => <option value={m.id} selected={m.id === (agendada?.medio ?? cfg.llamada.medios[0]!.id)}>{m.etiqueta}</option>)}</select>
+            </label>
+          </div>
+          <button class="p-boton p-boton--acento" type="submit">{agendada ? 'Guardar la nueva fecha' : 'Agendar la llamada'}</button>
+        </form>
+      </details>
+      <details class="pr-detalles" open={tarde}>
+        <summary>{agendada ? 'Registrar la llamada' : 'Registrar una llamada que no se agendó'}</summary>
+        <form method="post" class="pr-form">
+          <input type="hidden" name="accion" value="registrar" /><input type="hidden" name="version" value={p.version} />
+          <div class="pr-fila">
+            <label class="p-campo"><span class="p-campo__etiqueta">Asistió</span><select name="asistio">{Object.entries(ASISTIO).map(([k, l]) => <option value={k}>{l}</option>)}</select></label>
+            <label class="p-campo"><span class="p-campo__etiqueta">Duración (min)</span><input type="number" name="duracion" min="0" max="600" inputmode="numeric" /></label>
+            <label class="p-campo"><span class="p-campo__etiqueta">Temperatura</span><select name="temperatura"><option value="">—</option>{Object.entries(TEMPERATURA).map(([k, l]) => <option value={k}>{l}</option>)}</select></label>
+          </div>
+          <label class="p-campo"><span class="p-campo__etiqueta">Meta, en sus palabras</span><input name="meta" maxlength="300" /></label>
+          <label class="p-campo"><span class="p-campo__etiqueta">Dolor, en sus palabras</span><input name="dolor" maxlength="300" /></label>
+          <div class="pr-fila">
+            <label class="p-campo"><span class="p-campo__etiqueta">Decide</span><input name="decide" maxlength="120" placeholder="Solo, con su socio…" /></label>
+            <label class="p-campo"><span class="p-campo__etiqueta">Fecha clave</span><input name="fecha_clave" maxlength="120" placeholder="Ej.: abre en marzo" /></label>
+          </div>
+          <div class="pr-fila">
+            <label class="p-campo"><span class="p-campo__etiqueta">Presupuesto</span><input name="presupuesto" maxlength="120" placeholder="Lo que mencionó, o vacío" /></label>
+            {cfg.llamada.ofertas.length > 0 && (
+              <label class="p-campo"><span class="p-campo__etiqueta">{cfg.textos.oferta}</span>
+                <select name="oferta"><option value="">—</option>{cfg.llamada.ofertas.map((o) => <option value={o.id}>{o.nombre}{o.precio !== null ? ` · ${formatearPrecio(o.precio)}` : ''}</option>)}</select>
+              </label>
+            )}
+          </div>
+          <label class="p-campo"><span class="p-campo__etiqueta">Objeciones</span><input name="objeciones" maxlength="300" /></label>
+          <div class="pr-fila">
+            <label class="p-campo"><span class="p-campo__etiqueta">Resultado</span><select name="resultado">{Object.entries(RESULTADO).map(([k, l]) => <option value={k} selected={k === 'lo_piensa'}>{l}</option>)}</select></label>
+            <label class="p-campo"><span class="p-campo__etiqueta">Próximo paso</span><input name="proximo" maxlength="200" placeholder="Si lo piensa: qué quedó" /></label>
+            <label class="p-campo"><span class="p-campo__etiqueta">Fecha</span><input type="date" name="proximo_fecha" /></label>
+          </div>
+          <label class="p-campo"><span class="p-campo__etiqueta">Aprendizaje (una línea)</span><input name="aprendizaje" maxlength="200" /></label>
+          <p class="p-nota">«Sigue» deja como próximo paso «{cfg.llamada.siguientePaso}». «No encaja» lo descarta. Si no se presentó o reprogramó, basta con «Asistió».</p>
+          <button class="p-boton p-boton--acento" type="submit">Guardar el registro</button>
+        </form>
+      </details>
+    </section>
+
+    <section class="p-tarjeta pr-bloque" id="nivel">
+      <h2 class="p-seccion__titulo">{cfg.textos.nivel}</h2>
+      <form method="post" class="pr-form">
+        <input type="hidden" name="accion" value="nivel" /><input type="hidden" name="version" value={p.version} />
+        <fieldset class="pr-niveles">
+          <legend class="p-sr">{cfg.textos.nivel}</legend>
+          {cfg.niveles.map((n) => (
+            <label>
+              <input type="radio" name="nivel" value={n.id} checked={n.id === nivel.id} />
+              <i class="pr-nivel" style={estiloNivel(n.color)}>{n.id}</i><span>{n.etiqueta}</span>
+            </label>
+          ))}
+        </fieldset>
+        <p class="p-nota">
+          {p.nivel !== null ? `Elegido a mano.${nivelInv ? ` La investigación decía «${nivelInv.etiqueta}».` : ''}` : nivelInv ? 'Viene de la investigación.' : 'El de un prospecto nuevo.'}
+          {cfg.niveles.some((n) => n.descarta) && ` Si eliges «${cfg.niveles.find((n) => n.descarta)!.etiqueta}», pasa también a «${etiquetaEtapa(cfg, etapaDe(cfg, 'descartado'))}».`}
+        </p>
+        <div class="pr-botones">
+          <button class="p-boton p-boton--acento" type="submit">Cambiar</button>
+          {p.nivel !== null && nivelInv && <button class="p-boton p-boton--linea" type="submit" name="reset" value="1">Volver al de la investigación</button>}
+        </div>
+      </form>
+    </section>
+  </div>
+
+  {MINI && (
+    <section class="p-tarjeta pr-bloque" id="ubicacion">
+      <h2 class="p-seccion__titulo">Ubicación</h2>
+      <form method="post" class="pr-form" id="pr-ubicar">
+        <input type="hidden" name="accion" value="ubicar" /><input type="hidden" name="version" value={p.version} />
+        <input type="hidden" name="lat" value={p.lat ?? ''} /><input type="hidden" name="lng" value={p.lng ?? ''} />
+        <div class="pr-fila pr-fila--buscar">
+          <input id="pr-buscar-lugar" value={p.direccion ?? ''} placeholder="Buscar una dirección o un lugar" aria-label="Buscar una dirección" />
+          <button class="p-boton p-boton--linea p-boton--chico" type="button" id="pr-buscar-boton">Buscar</button>
+        </div>
+        <div id="pr-mini-mapa" class="pr-mapa pr-mapa--mini"></div>
+        <p class="p-nota" id="pr-mapa-aviso">
+          {p.lat !== null ? `${GEO[p.geo ?? ''] ?? 'Ubicado'}. Toca el mapa para moverlo.` : 'Todavía no está en el mapa. Busca la dirección o toca el punto exacto.'}
+          {p.lat !== null && <> <a href={`${rutaPanel('/prospectos/mapa')}?c=${encodeURIComponent(p.campana)}&id=${p.id}`}>Ver en el mapa de la campaña</a></>}
+        </p>
+        <button class="p-boton p-boton--acento" type="submit" id="pr-guardar-lugar" disabled>Guardar la ubicación</button>
+      </form>
+    </section>
+  )}
+
+  <div class="pr-dos">
+    <section class="p-tarjeta pr-bloque" id="seguimiento">
+      <h2 class="p-seccion__titulo">Seguimiento</h2>
+      <form method="post" class="pr-form">
+        <input type="hidden" name="accion" value="seguimiento" /><input type="hidden" name="version" value={p.version} />
+        <label class="p-campo"><span class="p-campo__etiqueta">Etapa</span>
+          <select name="etapa">{cfg.etapas.map((e) => <option value={e.id} selected={e.id === p!.etapa}>{e.etiqueta}</option>)}</select>
+        </label>
+        <label class="p-campo"><span class="p-campo__etiqueta">Próximo paso</span><input name="proxima_accion" maxlength="200" value={p.proxima_accion ?? ''} placeholder="Ej.: escribir de nuevo, visitar" /></label>
+        <label class="p-campo"><span class="p-campo__etiqueta">Fecha</span><input type="date" name="proxima_fecha" value={p.proxima_fecha ?? ''} /></label>
+        <button class="p-boton p-boton--acento" type="submit">Guardar</button>
+      </form>
+    </section>
+    <section class="p-tarjeta pr-bloque" id="anotar">
+      <h2 class="p-seccion__titulo">Anotar lo que pasó</h2>
+      <form method="post" class="pr-form">
+        <input type="hidden" name="accion" value="evento" />
+        <label class="p-campo"><span class="p-campo__etiqueta">Qué fue</span>
+          <select name="tipo">{(['respuesta', 'mensaje', 'visita', 'reunion', 'nota'] as const).map((k) => <option value={k}>{EVENTOS[k]}</option>)}</select>
+        </label>
+        <label class="p-campo"><span class="p-campo__etiqueta">Detalle</span><textarea name="texto" rows="3" required placeholder="Qué dijeron, con quién hablaste, qué quedó pendiente"></textarea></label>
+        <button class="p-boton p-boton--acento" type="submit">Anotar</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="p-tarjeta pr-bloque" id="historial">
+    <h2 class="p-seccion__titulo">Historial</h2>
+    {eventos.length ? (
+      <ul class="pr-historial">
+        {eventos.map((e) => (
+          <li data-tipo={e.tipo}>
+            <span class="pr-sub">{formatearFecha(e.created_at)} · {EVENTOS[e.tipo as keyof typeof EVENTOS] ?? e.tipo}</span>
+            <span class="pr-pre">{e.texto}</span>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="p-vacio">Todavía no hay nada anotado.</p>
+    )}
+  </section>
+
+  <section class="p-tarjeta pr-bloque">
+    <h2 class="p-seccion__titulo">La investigación</h2>
+    {perfiles.length ? (
+      <ul class="pr-perfiles">
+        {perfiles.map((x) => (
+          <li><b>{x.red ?? 'Perfil'}</b> {esEnlace(x.url) ? <a href={x.url} target="_blank" rel="noopener">{enlaceCorto(x.url)}</a> : (x.url ?? '')}{x.nota && ` · ${x.nota}`}</li>
+        ))}
+      </ul>
+    ) : (
+      <p class="p-vacio">Sin perfiles en la investigación.</p>
+    )}
+    <p class="pr-sub">
+      {inv.origen === 'manual' ? `Agregado a mano el ${inv.creado ?? ''}` : inv.fecha ? `Verificado el ${inv.fecha}` : `Cargado el ${formatearFecha(p.created_at)}`}
+      {p.puntaje !== null && ` · puntaje ${p.puntaje}`}
+    </p>
+  </section>
+
+  {MINI && <script is:inline src={LEAFLET.js} integrity={LEAFLET.jsIntegridad} crossorigin="anonymous"></script>}
+  {MINI && <link rel="stylesheet" href={LEAFLET.css} integrity={LEAFLET.cssIntegridad} crossorigin="anonymous" />}
+  {MINI && <script type="application/json" id="pr-mini-datos" set:html={JSON.stringify(MINI).replace(/</g, '\\u003c')} />}
+</Panel>
+
+<script>
+  import { copiarAlPortapapeles, miniMapa } from '../../../prospectos/navegador';
+  copiarAlPortapapeles();
+  miniMapa();
+</script>

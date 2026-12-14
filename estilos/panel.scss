@@ -1,0 +1,10 @@
+// panel.scss — la entrada de los estilos del panel. Lo importa
+// src/layouts/Panel.astro y Vite lo compila con sass al construir.
+//
+// Sin Tailwind ni CSS de afuera: los parciales de aquí y nada más.
+
+@use 'tokens';
+@use 'base';
+@use 'armazon';
+@use 'formas';
+@use 'portada';

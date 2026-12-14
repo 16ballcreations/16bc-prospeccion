@@ -1,0 +1,91 @@
+---
+/**
+ * <prefijo>/prospectos/recursos/[slug] — un recurso: se lee como página y se
+ * edita en Markdown (con cerrojo por versión). El HTML sale saneado.
+ */
+import Panel from '../../../layouts/Panel.astro';
+import Subnav from '../../../prospectos/Subnav.astro';
+import { baseDeDatos, mensaje } from '../../../nucleo/entorno';
+import { formatearFecha } from '../../../nucleo/regional';
+import { rutaPanel } from '../../../nucleo/ruta';
+import { leerCampanas, recursoPorSlug, type Campana, type Recurso } from '../../../prospectos/leer';
+import { borrarRecurso, FORMA_SLUG, guardarRecurso, TOPE_RECURSO } from '../../../prospectos/escribir';
+import { markdownDeRecurso } from '../../../prospectos/modelo';
+import { estadoDe, textoDe } from '../../../prospectos/panel';
+import '../../../../estilos/prospectos.scss';
+
+export const prerender = false;
+
+const slug = String(Astro.params.slug ?? '');
+if (!FORMA_SLUG.test(slug)) return new Response(null, { status: 404 });
+const db = baseDeDatos(Astro.locals);
+
+let error = '';
+let enviado: { titulo: string; campana: string; cuerpo: string } | null = null;
+if (Astro.request.method === 'POST') {
+  try {
+    const f = await Astro.request.formData();
+    const actual = await recursoPorSlug(db, slug);
+    if (!actual) return new Response(null, { status: 404 });
+    const version = Number(f.get('version'));
+    if (f.get('accion') === 'borrar') {
+      const r = await borrarRecurso(db, slug, version, { titulo: actual.titulo, campana: actual.campana, cuerpo: actual.cuerpo });
+      if (r.ok) return Astro.redirect(`${rutaPanel('/prospectos/recursos')}?ok=borrado`, 303);
+      error = textoDe(r);
+      Astro.response.status = estadoDe(r);
+    } else {
+      enviado = { titulo: String(f.get('titulo') ?? ''), campana: String(f.get('campana') ?? ''), cuerpo: String(f.get('cuerpo') ?? '') };
+      const r = await guardarRecurso(db, slug, version, { ...enviado, campana: enviado.campana || null }, { titulo: actual.titulo, version: actual.version });
+      if (r.ok) return Astro.redirect(`${rutaPanel(`/prospectos/recursos/${slug}`)}?ok=guardado`, 303);
+      error = textoDe(r);
+      Astro.response.status = estadoDe(r);
+    }
+  } catch (fallo) {
+    console.error('[prospectos] recurso:', mensaje(fallo));
+    error = 'No se pudo guardar en este momento. Lo escrito sigue aquí: inténtalo otra vez en un minuto.';
+    Astro.response.status = 500;
+  }
+}
+
+let r: Recurso | null = null;
+let campanas: Campana[] = [];
+try {
+  [r, campanas] = await Promise.all([recursoPorSlug(db, slug), leerCampanas(db)]);
+} catch (fallo) {
+  console.error('[prospectos] leer recurso:', mensaje(fallo));
+}
+if (!r) return new Response(null, { status: 404 });
+const v = enviado ?? { titulo: r.titulo, campana: r.campana ?? '', cuerpo: r.cuerpo };
+const editar = !!enviado || Astro.url.searchParams.get('editar') === '1';
+const ok = Astro.url.searchParams.get('ok') === 'guardado';
+---
+
+<Panel titulo={r.titulo} seccion="prospectos">
+  <Subnav activa="recursos" />
+  <p class="pr-migas"><a href={rutaPanel('/prospectos/recursos')}>← Recursos</a> · {r.campana ? (campanas.find((c) => c.id === r!.campana)?.nombre ?? r.campana) : 'General'}</p>
+  <h1 class="p-titulo">{r.titulo}</h1>
+  {ok && <p class="p-exito" role="status">Guardado.</p>}
+  {error && <p class="p-error" role="alert">{error}</p>}
+
+  {r.cuerpo.trim() ? <article class="p-tarjeta pr-bloque pr-documento" set:html={markdownDeRecurso(r.cuerpo)} /> : <p class="p-vacio">Todavía está vacío.</p>}
+  <p class="pr-sub">Actualizado el {formatearFecha(r.updated_at)}</p>
+
+  <details class="pr-detalles" open={editar}>
+    <summary>Editar</summary>
+    <form method="post" class="pr-form">
+      <input type="hidden" name="version" value={r.version} />
+      <label class="p-campo"><span class="p-campo__etiqueta">Título</span><input name="titulo" required maxlength="160" value={v.titulo} /></label>
+      <label class="p-campo"><span class="p-campo__etiqueta">Campaña</span>
+        <select name="campana"><option value="">General (todas)</option>{campanas.map((c) => <option value={c.id} selected={c.id === v.campana}>{c.nombre}</option>)}</select>
+      </label>
+      <label class="p-campo"><span class="p-campo__etiqueta">Texto <span class="p-campo__ayuda">(Markdown: ## títulos, **negrita**, listas con -, tablas con |)</span></span>
+        <textarea name="cuerpo" rows="20" class="pr-codigo" maxlength={TOPE_RECURSO}>{v.cuerpo}</textarea>
+      </label>
+      <button class="p-boton p-boton--acento" type="submit">Guardar</button>
+    </form>
+    <form method="post" class="pr-borrar">
+      <input type="hidden" name="accion" value="borrar" /><input type="hidden" name="version" value={r.version} />
+      <button class="pr-quitar" type="submit">Borrar este recurso</button>
+    </form>
+  </details>
+</Panel>

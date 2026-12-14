@@ -1,0 +1,82 @@
+{
+  "formato": 1,
+  "campana": {
+    "id": "barrio-ejemplo-2026-12",
+    "nombre": "Barrio Ejemplo · dic 2026",
+    "lugar": "Parque principal del barrio",
+    "origen": { "lat": 4.6097, "lng": -74.0817 }
+  },
+  "prospectos": [
+    {
+      "codigo": "P001",
+      "negocio": "Panadería La Espiga Inventada",
+      "categoria": "Panadería y cafetería",
+      "barrio": "Barrio Ejemplo",
+      "direccion": "Calle 1 # 2-03",
+      "dir_fuente": "letrero",
+      "distancia_km": 0.4,
+      "nivel": 1,
+      "puntaje": 42,
+      "puesto": 1,
+      "estado_redes": "Redes verificadas",
+      "canal": "WhatsApp",
+      "enlace": "https://wa.me/570000000001",
+      "respaldo": "Instagram",
+      "instagram": "https://www.instagram.com/espiga.inventada.ejemplo",
+      "web": "",
+      "telefono": "+57 000 000 0001",
+      "correo": "hola@espiga.invalid",
+      "gancho": "El letrero dice «La Espiga» y el perfil dice «Espiga Bakery»: dos nombres para el mismo lugar.",
+      "mensaje": "Hola, soy [tu nombre]. Pasé por la panadería y vi que el letrero y el perfil usan nombres distintos…",
+      "nota": "Perfil activo; publica casi a diario.",
+      "lat": 4.6101,
+      "lng": -74.0822,
+      "geo": "exacta",
+      "investigacion": {
+        "fecha": "2026-12-01",
+        "perfiles": [{ "red": "Instagram", "url": "https://www.instagram.com/espiga.inventada.ejemplo", "nota": "1.200 seguidores" }]
+      }
+    },
+    {
+      "codigo": "P002",
+      "negocio": "Barbería Navaja de Prueba",
+      "categoria": "Barbería",
+      "barrio": "Barrio Ejemplo",
+      "direccion": "Carrera 4 # 5-06",
+      "nivel": 2,
+      "puntaje": 30,
+      "puesto": 2,
+      "canal": "Instagram",
+      "enlace": "https://www.instagram.com/navaja.inventada.ejemplo",
+      "instagram": "https://www.instagram.com/navaja.inventada.ejemplo",
+      "gancho": "Agenda por mensaje directo y no tiene enlace de reservas.",
+      "mensaje": "Hola, soy [tu nombre]. Vi que agendan por mensaje directo…",
+      "lat": 4.6089,
+      "lng": -74.0809,
+      "geo": "aproximada"
+    },
+    {
+      "codigo": "P003",
+      "negocio": "Ferretería El Tornillo Ficticio",
+      "categoria": "Ferretería",
+      "direccion": "Sin dirección pública",
+      "nivel": 3,
+      "puesto": 3,
+      "canal": "Visita",
+      "gancho": "No tiene redes; atiende en el local."
+    },
+    {
+      "codigo": "P004",
+      "negocio": "Cadena Grande de Ejemplo",
+      "categoria": "Supermercado",
+      "nivel": 9,
+      "puesto": 4,
+      "descartar": true,
+      "nota": "Cadena nacional: decide la casa matriz, fuera del alcance."
+    }
+  ],
+  "recursos": [
+    { "slug": "guion-ejemplo", "titulo": "Guion de la primera llamada", "archivo": "guion-ejemplo.md" },
+    { "slug": "notas-ejemplo", "titulo": "Notas de campo", "cuerpo": "## Lo que vimos\n\n- Muchos negocios usan dos nombres distintos.\n- El mejor momento para visitar es **antes de las 11**." }
+  ]
+}

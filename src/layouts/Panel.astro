@@ -1,0 +1,117 @@
+---
+/**
+ * Panel.astro — el armazón del panel: barra, menú, contenido y pie.
+ *
+ *   - Carga solo los estilos del panel (estilos/panel.scss, que Vite compila).
+ *   - Nombre, logo y acento salen de `virtual:panel/config`. El acento se
+ *     inyecta como variables en <style>, ya comprobado por la integración.
+ *   - El menú sale de integracion/rutas.mjs (`SECCIONES`).
+ *   - El enlace de ayuda del pie va al WhatsApp de `marca.soporte`, si se dio.
+ *
+ * `noindex` en dos capas: este <meta> y la cabecera `X-Robots-Tag` que pone
+ * el middleware de la puerta a TODA respuesta del panel (la que manda).
+ */
+import config from 'virtual:panel/config';
+import { SECCIONES } from '../../integracion/rutas.mjs';
+import { ruta, rutaPanel } from '../nucleo/ruta';
+import '../../estilos/panel.scss';
+
+interface Props {
+  titulo: string;
+  /** Clave de la sección activa del menú. */
+  seccion?: string;
+  /** Solo el lienzo, sin barra ni menú: para «Entrar». */
+  desnudo?: boolean;
+}
+
+const { titulo, seccion, desnudo = false } = Astro.props as Props;
+const { marca, soporte, panel, regional } = config;
+const enlaceSoporte = soporte ? `https://wa.me/${soporte.whatsapp}?text=${encodeURIComponent(soporte.mensaje)}` : null;
+const secciones = SECCIONES.map((s) => ({ ...s, href: rutaPanel(s.href) }));
+
+/* Las variables del acento. Valores ya validados como hex por la integración. */
+const variables = [
+  `--p-acento:${marca.acento}`,
+  `--p-acento-texto:${marca.acentoTexto}`,
+  `--p-tinta-sobre-acento:${marca.tintaSobreAcento}`,
+  panel.fuente ? `--p-fuente:${panel.fuente.replace(/[;{}<>]/g, '')}` : '',
+]
+  .filter(Boolean)
+  .join(';');
+---
+
+<!doctype html>
+<html lang={regional.locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="theme-color" content="#0e0f11" />
+    <meta name="color-scheme" content="dark" />
+    {marca.logo && <link rel="icon" href={ruta(marca.logo)} />}
+    <title>Panel · {titulo} · {marca.nombre}</title>
+    {/* `:root:root` pesa más que el `:root` de los estilos del panel, sea cual
+        sea el orden en que Astro coloque las hojas en el <head>. */}
+    <style set:html={`:root:root{${variables}}`}></style>
+  </head>
+
+  <body class="p-cuerpo">
+    {
+      !desnudo && (
+        <>
+          <header class="p-barra">
+            <div class="p-limite p-barra__fila">
+              <a class="p-barra__marca" href={rutaPanel()}>
+                {marca.logo && <img src={ruta(marca.logo)} alt="" width="28" height="28" />}
+                <span class="p-barra__nombre">{marca.nombre}</span>
+                <span class="p-barra__panel">Panel</span>
+              </a>
+              {/* Salir es un POST: un GET que cambia estado se puede provocar
+                  desde fuera con un <img>. Y así pasa por la comprobación de Origin. */}
+              <form method="post" action={rutaPanel('/salir')}>
+                <button class="p-boton-chico" type="submit">Salir</button>
+              </form>
+            </div>
+          </header>
+
+          <nav class="p-menu" aria-label="Secciones del panel">
+            <div class="p-limite">
+              <ul>
+                {secciones.map((s) => (
+                  <li>
+                    <a href={s.href} aria-current={s.clave === seccion ? 'page' : undefined}>
+                      {s.etiqueta}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </nav>
+        </>
+      )
+    }
+
+    <main class={desnudo ? '' : 'p-principal'}>
+      {desnudo ? <slot /> : <div class="p-limite"><slot /></div>}
+    </main>
+
+    {
+      !desnudo && (
+        <div class="p-limite">
+          <footer class="p-pie">
+            <span>{marca.nombre} · {marca.dominio}</span>
+            {enlaceSoporte && (
+              <span>
+                ¿Algo no cuadra? Escribe a{' '}
+                <a href={enlaceSoporte} target="_blank" rel="noopener">soporte</a>.
+              </span>
+            )}
+            <span>
+              Hecho por <a href="https://16ballcreations.com" target="_blank" rel="noopener">16 Ball Creations</a>
+            </span>
+          </footer>
+        </div>
+      )
+    }
+  </body>
+</html>

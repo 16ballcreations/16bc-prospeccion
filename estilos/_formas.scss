@@ -1,0 +1,123 @@
+// _formas.scss — entrar, campos, mensajes.
+
+// --- Entrar ----------------------------------------------------------------
+.p-entrar {
+  display: flex;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 1rem;
+
+  &__caja {
+    width: 100%;
+    max-width: 24rem;
+  }
+
+  &__logo {
+    width: 56px;
+    height: 56px;
+    object-fit: contain;
+    margin-bottom: 1.25rem;
+  }
+}
+
+// --- Campos ----------------------------------------------------------------
+.p-campo {
+  display: block;
+  margin-bottom: 1rem;
+
+  &__etiqueta {
+    display: block;
+    font-size: var(--p-t-peq);
+    font-weight: 500;
+    margin-bottom: 0.4rem;
+  }
+
+  &__ayuda {
+    font-weight: 400;
+    color: var(--p-tinta-3);
+  }
+
+  input:not([type='file']):not([type='checkbox']):not([type='radio']),
+  textarea,
+  select {
+    width: 100%;
+    min-height: var(--p-toque);
+    padding: 0.6rem 0.8rem;
+    background: var(--p-fondo);
+    border: 1px solid var(--p-linea-2);
+    border-radius: var(--p-r-mini);
+    color: var(--p-tinta);
+    // 16 px reales: por debajo, Safari en iPhone hace zoom al enfocar.
+    font-size: 1rem;
+
+    &:focus-visible {
+      outline: 2px solid var(--p-acento-texto);
+      outline-offset: 1px;
+      border-color: var(--p-acento-texto);
+    }
+
+    &::placeholder {
+      color: var(--p-tinta-3);
+    }
+  }
+
+  input[type='file'] {
+    width: 100%;
+    min-height: var(--p-toque);
+    padding: 0.5rem;
+    border: 1px dashed var(--p-linea-2);
+    border-radius: var(--p-r-mini);
+    font-size: var(--p-t-peq);
+    color: var(--p-tinta-2);
+
+    &::file-selector-button {
+      margin-right: 0.75rem;
+      padding: 0.45rem 0.9rem;
+      border: 1px solid var(--p-linea-2);
+      border-radius: var(--p-r-pildora);
+      background: var(--p-tarjeta-2);
+      color: var(--p-tinta);
+      cursor: pointer;
+    }
+  }
+
+  &--compacto {
+    margin-bottom: 0;
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+// --- Mensajes --------------------------------------------------------------
+// `role="alert"` / `role="status"` los anuncian; esto los hace visibles.
+%p-mensaje {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 1rem;
+  background: var(--p-tarjeta);
+  border: 1px solid;
+  border-radius: var(--p-r-mini);
+  font-size: var(--p-t-peq);
+  line-height: 1.45;
+}
+
+.p-error {
+  @extend %p-mensaje;
+  border-color: var(--p-aviso);
+  color: var(--p-aviso);
+}
+
+.p-exito {
+  @extend %p-mensaje;
+  border-color: var(--p-exito);
+  color: var(--p-exito);
+}
+
+.p-nota {
+  margin-top: 1rem;
+  font-size: var(--p-t-micro);
+  color: var(--p-tinta-3);
+  line-height: 1.5;
+}

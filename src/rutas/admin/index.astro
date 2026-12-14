@@ -1,0 +1,102 @@
+---
+/**
+ * <prefijo> — la portada del panel: lo que necesita atención.
+ *
+ * Los avisos salen de src/prospectos/avisos.ts (solo `COUNT` sobre D1). Si
+ * esa consulta falla, sus tarjetas salen como fallo y la portada se pinta igual.
+ *
+ * El saludo usa la hora de `regional.zona`, no la del Worker (que va en UTC).
+ */
+import Panel from '../../layouts/Panel.astro';
+import config from 'virtual:panel/config';
+import type { Aviso } from '../../nucleo/avisos';
+import { baseDeDatos, mensaje } from '../../nucleo/entorno';
+import { horaLocal } from '../../nucleo/regional';
+import avisosDeProspectos from '../../prospectos/avisos';
+
+export const prerender = false;
+
+let sinBase = false;
+try {
+  baseDeDatos(Astro.locals);
+} catch (fallo) {
+  console.error('[panel] portada sin base:', mensaje(fallo));
+  sinBase = true;
+}
+
+let lista: Aviso[] = [];
+if (!sinBase) {
+  try {
+    lista = await avisosDeProspectos(Astro.locals);
+  } catch (fallo) {
+    console.error('[panel] los avisos fallaron:', mensaje(fallo));
+    lista = [{ clave: 'prospectos', titulo: 'Avisos de prospectos', detalle: '', cuenta: null, href: '', fallo: true }];
+  }
+}
+
+/* Primero los fallos, luego lo pendiente (lo más numeroso arriba), al final los ceros. */
+const avisos = lista.sort((a, b) => {
+  if (!!a.fallo !== !!b.fallo) return a.fallo ? -1 : 1;
+  const ca = a.cuenta ?? 0;
+  const cb = b.cuenta ?? 0;
+  if (ca > 0 !== cb > 0) return ca > 0 ? -1 : 1;
+  return cb - ca;
+});
+const pendientes = avisos.filter((a) => !a.fallo && (a.cuenta ?? 0) > 0).length;
+
+const hora = horaLocal();
+const saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
+const nombre = config.panel.saludo;
+---
+
+<Panel titulo="Inicio" seccion="inicio">
+  <h1 class="p-titulo">{saludo}{nombre ? `, ${nombre}` : ''}</h1>
+  <p class="p-entradilla">
+    {
+      sinBase
+        ? 'No se pudo conectar con la base de datos.'
+        : pendientes === 0
+          ? 'No hay nada pendiente ahora mismo.'
+          : `Hay ${pendientes} ${pendientes === 1 ? 'cosa' : 'cosas'} que puedes revisar.`
+    }
+  </p>
+
+  {
+    sinBase ? (
+      <p class="p-error" role="alert">
+        La base no responde en este momento. Si estás trabajando en local, aplica las migraciones:
+        <code> npm run migrar:local</code>.
+      </p>
+    ) : (
+      <section class="p-seccion" aria-labelledby="t-atencion">
+        <h2 class="p-seccion__titulo" id="t-atencion">Lo que necesita atención</h2>
+        <ul class="p-avisos">
+          {avisos.map((a) => {
+            const cero = !a.fallo && (a.cuenta ?? 0) === 0;
+            const clases = ['p-aviso', a.fallo ? 'p-aviso--fallo' : cero ? 'p-aviso--cero' : ''].filter(Boolean).join(' ');
+            const contenido = (
+              <>
+                <span class="p-aviso__cifra">{a.fallo ? '—' : a.cuenta}</span>
+                <span class="p-aviso__texto">
+                  <span class="p-aviso__titulo">{a.titulo}</span>
+                  <span class="p-aviso__detalle">{a.fallo ? 'No se pudo consultar ahora mismo.' : a.detalle}</span>
+                </span>
+              </>
+            );
+            return (
+              <li>
+                {!a.fallo && !cero && a.href ? (
+                  <a class={clases} href={a.href}>
+                    {contenido}
+                  </a>
+                ) : (
+                  <div class={clases}>{contenido}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )
+  }
+</Panel>

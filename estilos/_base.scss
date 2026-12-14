@@ -1,0 +1,163 @@
+// _base.scss — el reset mínimo, los botones y las utilidades del panel.
+//
+// El panel no carga nada de afuera: el reset, los botones y el texto oculto
+// son de aquí.
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+// Que ningún `display` del panel le gane al atributo `hidden`.
+[hidden] {
+  display: none !important;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+figure {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--p-acento-texto);
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--p-acento-texto);
+  outline-offset: 2px;
+}
+
+// Texto solo para lectores de pantalla.
+.p-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// --- Botones -----------------------------------------------------------------
+.p-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--p-toque);
+  padding: 0 1.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--p-r-pildora);
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.25s var(--p-curva),
+    border-color 0.25s var(--p-curva),
+    transform 0.3s var(--p-curva);
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &--acento {
+    background: var(--p-acento);
+    color: var(--p-tinta-sobre-acento);
+
+    &:hover {
+      background: color-mix(in srgb, var(--p-acento) 85%, white);
+    }
+  }
+
+  &--linea {
+    border-color: var(--p-linea-2);
+    color: var(--p-tinta);
+    background: rgb(255 255 255 / 0.03);
+
+    &:hover {
+      border-color: var(--p-acento-texto);
+      color: var(--p-acento-texto);
+    }
+  }
+
+  &--chico {
+    min-height: 36px;
+    padding: 0 0.9rem;
+    font-size: var(--p-t-peq);
+  }
+
+  &--ancho {
+    width: 100%;
+  }
+}
+
+// El botón secundario de la barra (Salir). 44 px: se pulsa con
+// el pulgar en el teléfono, y que se use poco no lo hace más fácil de acertar.
+.p-boton-chico {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--p-toque);
+  padding: 0 0.85rem;
+  border: 1px solid var(--p-linea);
+  border-radius: var(--p-r-pildora);
+  background: none;
+  color: var(--p-tinta-2);
+  font-size: var(--p-t-micro);
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--p-tinta);
+    border-color: var(--p-linea-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

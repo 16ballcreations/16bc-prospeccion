@@ -1,0 +1,170 @@
+---
+/**
+ * <prefijo>/prospectos — la lista de una campaña (o de un rubro dentro de
+ * ella): las etapas como embudo, los niveles, la búsqueda y «para hoy».
+ *
+ * ?l=campana|rubro (el desplegable) o ?c=&r= · ?nivel= · ?etapa= · ?q= · ?ver=hoy
+ * Con ?ver=hoy y sin campaña, «para hoy» de todas las campañas (el aviso de la portada).
+ */
+import Panel from '../../../layouts/Panel.astro';
+import Subnav from '../../../prospectos/Subnav.astro';
+import { baseDeDatos, mensaje } from '../../../nucleo/entorno';
+import { rutaPanel } from '../../../nucleo/ruta';
+import { cuentasDeLista, leerCampanas, leerListas, listaProspectos, type Campana, type FilaLista, type Lista } from '../../../prospectos/leer';
+import { rellenarRubros } from '../../../prospectos/escribir';
+import { esEnlace, etiquetaEtapa, etiquetaRubro, nivelEfectivo } from '../../../prospectos/modelo';
+import { cfgProspectos, contexto, elegirLista, gruposDeListas, tintaSobre } from '../../../prospectos/panel';
+import '../../../../estilos/prospectos.scss';
+
+export const prerender = false;
+
+const cfg = cfgProspectos();
+const { hoy } = contexto();
+const q = Astro.url.searchParams;
+
+let listas: Lista[] = [];
+let campanas: Campana[] = [];
+let filas: FilaLista[] = [];
+let cuentas = { porEtapa: {} as Record<string, number>, hoy: 0 };
+let sinBase = false;
+
+const nivelPedido = Number(q.get('nivel'));
+const nivel = q.get('nivel') !== null && cfg.niveles.some((n) => n.id === nivelPedido) ? nivelPedido : null;
+const etapa = cfg.etapas.some((e) => e.id === q.get('etapa')) ? q.get('etapa')! : '';
+const verHoy = q.get('ver') === 'hoy';
+const texto = (q.get('q') ?? '').trim().slice(0, 80);
+let campana = '';
+let rubro = '';
+try {
+  const db = baseDeDatos(Astro.locals);
+  await rellenarRubros(db, cfg).catch((e) => console.error('[prospectos] rubros:', mensaje(e)));
+  [listas, campanas] = await Promise.all([leerListas(db), leerCampanas(db)]);
+  const todas = verHoy && !q.get('c') && !q.get('l');
+  if (listas.length && !todas) ({ campana, rubro } = elegirLista(listas, campanas.map((c) => c.id), q));
+  if (listas.length) {
+    [filas, cuentas] = await Promise.all([
+      listaProspectos(db, cfg, { campana, rubro, nivel, etapa, hoy: verHoy, texto }, hoy),
+      cuentasDeLista(db, cfg, { campana, rubro }, hoy),
+    ]);
+  }
+} catch (fallo) {
+  console.error('[prospectos] lista:', mensaje(fallo));
+  sinBase = true;
+}
+
+const nombres = new Map(campanas.map((c) => [c.id, c.nombre]));
+const grupos = gruposDeListas(cfg, listas, nombres, campanas.map((c) => c.id));
+const seleccion = campana ? `${campana}|${rubro}` : '';
+const base = rutaPanel('/prospectos');
+const consulta = (cambios: Record<string, string> = {}) => {
+  const u = new URLSearchParams();
+  if (campana) u.set('c', campana);
+  if (rubro) u.set('r', rubro);
+  const actual: Record<string, string> = { nivel: nivel === null ? '' : String(nivel), etapa, q: texto, ver: verHoy ? 'hoy' : '' };
+  for (const [k, v] of Object.entries({ ...actual, ...cambios })) if (v) u.set(k, v);
+  return u.toString();
+};
+const href = (cambios: Record<string, string>) => `${base}?${consulta(cambios)}`;
+const ambito = campana ? `c=${encodeURIComponent(campana)}${rubro ? `&r=${encodeURIComponent(rubro)}` : ''}` : '';
+const titulo = !campana ? 'Para hoy, todas las campañas' : rubro ? etiquetaRubro(cfg, rubro === '-' ? null : rubro) : (nombres.get(campana) ?? campana);
+---
+
+<Panel titulo="Prospectos" seccion="prospectos">
+  <Subnav activa="lista" consulta={ambito} />
+  <h1 class="p-titulo">{listas.length ? titulo : 'Todavía no hay prospectos'}</h1>
+  {sinBase && <p class="p-error" role="alert">No se pudo leer la prospección.</p>}
+
+  {!sinBase && !listas.length && (
+    <div class="p-tarjeta pr-vacio">
+      <p>Carga una campaña desde su fichero JSON:</p>
+      <pre>npm run cargar-prospectos -- campanas/mi-campana.json
+npx wrangler d1 execute prospeccion --remote --file tmp/prospectos-mi-campana.sql</pre>
+      <p>O agrega el primero a mano: <a href={rutaPanel('/prospectos/nuevo')}>+ Nuevo prospecto</a>.</p>
+    </div>
+  )}
+
+  {listas.length > 0 && (
+    <>
+      <form method="get" action={base} class="pr-elegir">
+        <label class="p-campo p-campo--compacto">
+          <span class="p-campo__etiqueta">Lista</span>
+          <select name="l" data-enviar>
+            {!campana && <option value="" selected>Todas las campañas</option>}
+            {grupos.map((g) => (
+              <optgroup label={g.etiqueta}>
+                {g.opciones.map((o) => <option value={o.valor} selected={o.valor === seleccion}>{o.etiqueta}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        <noscript><button class="p-boton p-boton--linea p-boton--chico" type="submit">Ver</button></noscript>
+      </form>
+
+      <nav class="pr-embudo" aria-label="Etapas">
+        {cfg.etapas.map((e) => (
+          <a href={href({ etapa: etapa === e.id ? '' : e.id })} aria-current={etapa === e.id ? 'true' : undefined} data-etapa={e.id}>
+            <b>{cuentas.porEtapa[e.id] ?? 0}</b>{e.etiqueta}
+          </a>
+        ))}
+        <a class="pr-embudo__hoy" href={href({ ver: verHoy ? '' : 'hoy' })} aria-current={verHoy ? 'true' : undefined}>
+          <b>{cuentas.hoy}</b>Para hoy
+        </a>
+      </nav>
+
+      <nav class="pr-filtros" aria-label={cfg.textos.nivel}>
+        <a href={href({ nivel: '' })} aria-current={nivel === null ? 'true' : undefined}>Todos</a>
+        {cfg.niveles.map((n) => (
+          <a href={href({ nivel: String(n.id) })} aria-current={nivel === n.id ? 'true' : undefined}>
+            <i class="pr-nivel" style={`--n:${n.color ?? 'var(--p-tarjeta-2)'};--t:${tintaSobre(n.color)}`}>{n.id}</i>{n.etiqueta}
+          </a>
+        ))}
+      </nav>
+
+      <form method="get" action={base} class="pr-buscar" role="search">
+        {campana && <input type="hidden" name="c" value={campana} />}
+        {rubro && <input type="hidden" name="r" value={rubro} />}
+        {nivel !== null && <input type="hidden" name="nivel" value={nivel} />}
+        {etapa && <input type="hidden" name="etapa" value={etapa} />}
+        {verHoy && <input type="hidden" name="ver" value="hoy" />}
+        <input name="q" value={texto} placeholder="Buscar negocio, barrio, categoría, canal o próximo paso" aria-label="Buscar" />
+      </form>
+
+      {filas.length === 0 ? (
+        <p class="p-vacio">Ningún prospecto con estos filtros.</p>
+      ) : (
+        <div class="pr-tabla-caja">
+          <table class="pr-tabla">
+            <thead>
+              <tr><th>#</th><th>{cfg.textos.nivel}</th><th>Negocio</th><th>Barrio</th><th>Escribir por</th><th>Etapa</th><th>Próximo paso</th></tr>
+            </thead>
+            <tbody>
+              {filas.map((r) => {
+                const n = nivelEfectivo(cfg, r.nivel, r.nivel_investigacion);
+                const vence = !!r.proxima_fecha && r.proxima_fecha <= hoy;
+                return (
+                  <tr data-prospecto={r.id}>
+                    <td class="pr-mono">{r.puesto ?? ''}</td>
+                    <td><i class="pr-nivel" title={n.etiqueta} style={`--n:${n.color ?? 'var(--p-tarjeta-2)'};--t:${tintaSobre(n.color)}`}>{n.id}</i></td>
+                    <td>
+                      <a class="pr-negocio" href={rutaPanel(`/prospectos/${r.id}`)}>{r.negocio}</a>
+                      <span class="pr-sub">{r.codigo}{r.categoria ? ` · ${r.categoria}` : ''}{!rubro && cfg.rubros.length && r.rubro ? ` · ${etiquetaRubro(cfg, r.rubro)}` : ''}</span>
+                    </td>
+                    <td>{r.barrio ?? ''}</td>
+                    <td>{esEnlace(r.enlace) ? <a href={r.enlace} target="_blank" rel="noopener">{r.canal || 'Abrir'}</a> : (r.canal ?? '')}</td>
+                    <td><span class="pr-etapa" data-etapa={r.etapa}>{etiquetaEtapa(cfg, r.etapa)}</span></td>
+                    <td class={vence ? 'pr-mono pr-vence' : 'pr-mono'}>{r.proxima_accion ?? ''}{r.proxima_fecha && <><br />{r.proxima_fecha}</>}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  )}
+</Panel>
+
+<script>
+  /* Elegir una lista la abre: sin botón «Ver» (está en <noscript>). */
+  document.querySelectorAll<HTMLSelectElement>('select[data-enviar]').forEach((s) => s.addEventListener('change', () => s.form?.submit()));
+</script>

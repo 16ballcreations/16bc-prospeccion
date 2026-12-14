@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // El nombre del Worker: la dirección queda en https://<name>.<tu-cuenta>.workers.dev
+  "name": "prospeccion",
+  "compatibility_date": "2026-09-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "prospeccion",
+      // Cámbialo por el id que imprime `npx wrangler d1 create prospeccion`. Para probar en local basta este.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+  // Dominio propio (opcional), con el DNS del dominio en Cloudflare:
+  // ,"routes": [{ "pattern": "prospeccion.midominio.com", "custom_domain": true }]
+}

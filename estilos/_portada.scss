@@ -1,0 +1,79 @@
+// _portada.scss — las tarjetas de «lo que necesita atención».
+//
+// Tres estados que no pueden verse igual: «hay 6 cosas que mirar» (cifra en el
+// acento, la tarjeta es un enlace), «no hay ninguna» (apagada) y «no he podido
+// contarlo» (rojo de aviso y un guión, nunca un 0 que parezca buena noticia).
+
+.p-avisos {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+  grid-template-columns: 1fr;
+
+  @media (min-width: 34rem) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (min-width: 60rem) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.p-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  min-height: var(--p-toque);
+  padding: 1rem;
+  background: var(--p-tarjeta);
+  border: 1px solid var(--p-linea);
+  border-radius: var(--p-r-img);
+  color: inherit;
+  text-decoration: none;
+
+  @at-root a#{&}:hover,
+    a#{&}:focus-visible {
+    border-color: var(--p-acento-linea);
+  }
+
+  &__cifra {
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--p-acento-texto);
+    flex-shrink: 0;
+    min-width: 2ch;
+  }
+
+  &__texto {
+    min-width: 0;
+  }
+
+  &__titulo {
+    display: block;
+    font-size: var(--p-t-peq);
+    font-weight: 600;
+    margin-bottom: 0.2rem;
+  }
+
+  &__detalle {
+    display: block;
+    font-size: var(--p-t-micro);
+    color: var(--p-tinta-2);
+    line-height: 1.4;
+  }
+
+  &--cero {
+    opacity: 0.7;
+
+    .p-aviso__cifra {
+      color: var(--p-tinta-3);
+    }
+  }
+
+  &--fallo .p-aviso__cifra {
+    color: var(--p-aviso);
+    font-size: 1.25rem;
+  }
+}

@@ -1,0 +1,77 @@
+---
+/**
+ * <prefijo>/prospectos/recursos — los documentos de las campañas (el guion, las
+ * notas de campo, el método), en Markdown. Llegan con `cargar-prospectos` o se
+ * escriben aquí.
+ */
+import Panel from '../../../layouts/Panel.astro';
+import Subnav from '../../../prospectos/Subnav.astro';
+import { baseDeDatos, mensaje } from '../../../nucleo/entorno';
+import { formatearFecha } from '../../../nucleo/regional';
+import { rutaPanel } from '../../../nucleo/ruta';
+import { leerCampanas, leerRecursos, type Campana, type Recurso } from '../../../prospectos/leer';
+import { crearRecurso } from '../../../prospectos/escribir';
+import { estadoDe, textoDe } from '../../../prospectos/panel';
+import '../../../../estilos/prospectos.scss';
+
+export const prerender = false;
+
+const db = baseDeDatos(Astro.locals);
+let error = '';
+if (Astro.request.method === 'POST') {
+  try {
+    const f = await Astro.request.formData();
+    const r = await crearRecurso(db, { titulo: String(f.get('titulo') ?? ''), campana: String(f.get('campana') ?? '') || null, cuerpo: '' });
+    if (r.ok && r.id) return Astro.redirect(`${rutaPanel(`/prospectos/recursos/${r.id}`)}?editar=1`, 303);
+    error = textoDe(r);
+    Astro.response.status = estadoDe(r);
+  } catch (fallo) {
+    console.error('[prospectos] crear recurso:', mensaje(fallo));
+    error = 'No se pudo crear el recurso.';
+    Astro.response.status = 500;
+  }
+}
+
+let recursos: Array<Omit<Recurso, 'cuerpo'>> = [];
+let campanas: Campana[] = [];
+try {
+  [recursos, campanas] = await Promise.all([leerRecursos(db), leerCampanas(db)]);
+} catch (fallo) {
+  console.error('[prospectos] recursos:', mensaje(fallo));
+}
+const nombre = new Map(campanas.map((c) => [c.id, c.nombre]));
+const borrado = Astro.url.searchParams.get('ok') === 'borrado';
+---
+
+<Panel titulo="Recursos" seccion="prospectos">
+  <Subnav activa="recursos" />
+  <h1 class="p-titulo">Los recursos</h1>
+  <p class="p-entradilla">Guiones, notas de campo y lo que sirva para escribir y llamar. En Markdown.</p>
+  {borrado && <p class="p-exito" role="status">Recurso borrado.</p>}
+  {error && <p class="p-error" role="alert">{error}</p>}
+
+  {recursos.length ? (
+    <ul class="pr-recursos">
+      {recursos.map((r) => (
+        <li class="p-tarjeta" data-recurso={r.slug}>
+          <span class="pr-etapa">{r.campana ? (nombre.get(r.campana) ?? r.campana) : 'General'}</span>
+          <a class="pr-negocio" href={rutaPanel(`/prospectos/recursos/${r.slug}`)}>{r.titulo}</a>
+          <span class="pr-sub">Actualizado el {formatearFecha(r.updated_at)}</span>
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p class="p-vacio">Todavía no hay recursos.</p>
+  )}
+
+  <section class="p-seccion p-tarjeta pr-bloque" aria-labelledby="t-nuevo-recurso">
+    <h2 class="p-seccion__titulo" id="t-nuevo-recurso">Nuevo recurso</h2>
+    <form method="post" class="pr-fila">
+      <label class="p-campo"><span class="p-campo__etiqueta">Título</span><input name="titulo" required maxlength="160" placeholder="Guion de la primera llamada" /></label>
+      <label class="p-campo"><span class="p-campo__etiqueta">Campaña</span>
+        <select name="campana"><option value="">General (todas)</option>{campanas.map((c) => <option value={c.id}>{c.nombre}</option>)}</select>
+      </label>
+      <div><button class="p-boton p-boton--acento" type="submit">Crear y escribir</button></div>
+    </form>
+  </section>
+</Panel>

@@ -1,0 +1,588 @@
+// prospectos.scss — las pantallas de la prospección. Lo importa cada página
+// de src/rutas/admin/prospectos/. Usa los tokens --p-* de panel.scss. Prefijo pr-.
+
+.pr-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1.25rem;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 0.85rem;
+    border: 1px solid var(--p-linea-2);
+    border-radius: var(--p-r-pildora);
+    color: var(--p-tinta-2);
+    font-size: var(--p-t-peq);
+    text-decoration: none;
+
+    &[aria-current='page'] {
+      border-color: var(--p-acento-texto);
+      color: var(--p-acento-texto);
+    }
+  }
+}
+
+.pr-migas {
+  font-size: var(--p-t-peq);
+  margin-bottom: 0.5rem;
+  color: var(--p-tinta-3);
+}
+
+.pr-sub,
+.pr-mono {
+  font-size: var(--p-t-micro);
+  color: var(--p-tinta-3);
+}
+
+.pr-sub {
+  display: block;
+}
+
+.pr-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-pre {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.pr-vence {
+  color: var(--p-aviso);
+}
+
+.pr-bien {
+  color: var(--p-exito);
+}
+
+.pr-vacio {
+  padding: 1rem;
+
+  pre {
+    margin: 0.75rem 0;
+    padding: 0.75rem;
+    background: var(--p-fondo);
+    border-radius: var(--p-r-mini);
+    font-size: var(--p-t-micro);
+    overflow-x: auto;
+    white-space: pre-wrap;
+  }
+}
+
+// --- El nivel: un círculo con su número, del color de la config ------------
+.pr-nivel {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--n, var(--p-tarjeta-2));
+  color: var(--t, var(--p-tinta));
+  border: 1px solid var(--p-linea-2);
+  font-size: var(--p-t-micro);
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pr-nivel-largo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--p-t-peq);
+}
+
+.pr-etapa {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--p-linea-2);
+  border-radius: var(--p-r-pildora);
+  font-size: var(--p-t-micro);
+  color: var(--p-tinta-2);
+  white-space: nowrap;
+}
+
+// --- La lista ----------------------------------------------------------------
+.pr-elegir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+
+  .p-campo {
+    max-width: 32rem;
+  }
+}
+
+.pr-embudo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+
+  a {
+    display: grid;
+    gap: 0.1rem;
+    padding: 0.55rem 0.75rem;
+    background: var(--p-tarjeta);
+    border: 1px solid var(--p-linea);
+    border-radius: var(--p-r-mini);
+    color: var(--p-tinta-2);
+    font-size: var(--p-t-micro);
+    text-decoration: none;
+
+    b {
+      font-size: 1.25rem;
+      color: var(--p-tinta);
+      font-variant-numeric: tabular-nums;
+    }
+
+    &[aria-current='true'] {
+      border-color: var(--p-acento-texto);
+    }
+  }
+
+  &__hoy b {
+    color: var(--p-acento-texto) !important;
+  }
+}
+
+.pr-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+
+  a,
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 36px;
+    padding: 0 0.75rem 0 0.4rem;
+    border: 1px solid var(--p-linea-2);
+    border-radius: var(--p-r-pildora);
+    color: var(--p-tinta-2);
+    font-size: var(--p-t-micro);
+    text-decoration: none;
+    cursor: pointer;
+
+    &[aria-current='true'],
+    &[aria-pressed='true'] {
+      border-color: var(--p-acento-texto);
+      color: var(--p-tinta);
+    }
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.pr-buscar {
+  margin-bottom: 1rem;
+
+  input {
+    width: 100%;
+    min-height: var(--p-toque);
+    padding: 0.5rem 0.8rem;
+    background: var(--p-fondo);
+    border: 1px solid var(--p-linea-2);
+    border-radius: var(--p-r-mini);
+    color: var(--p-tinta);
+    font: inherit;
+  }
+}
+
+.pr-tabla-caja {
+  overflow-x: auto;
+  border: 1px solid var(--p-linea);
+  border-radius: var(--p-r-mini);
+}
+
+.pr-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--p-t-peq);
+
+  th,
+  td {
+    padding: 0.55rem 0.7rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--p-linea);
+  }
+
+  th {
+    font-size: var(--p-t-micro);
+    font-weight: 500;
+    color: var(--p-tinta-3);
+    background: var(--p-tarjeta);
+    white-space: nowrap;
+  }
+
+  tr:last-child td {
+    border-bottom: 0;
+  }
+}
+
+.pr-negocio {
+  font-weight: 600;
+  color: var(--p-tinta);
+}
+
+// --- La ficha ----------------------------------------------------------------
+.pr-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+
+  .p-titulo {
+    margin-bottom: 0.2rem;
+  }
+}
+
+.pr-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pr-dos {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1rem;
+
+  @media (min-width: 52rem) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.pr-bloque {
+  margin-bottom: 1rem;
+  min-width: 0;
+
+  .pr-dos > & {
+    margin-bottom: 0;
+  }
+
+  > p > b {
+    display: block;
+    font-size: var(--p-t-micro);
+    font-weight: 500;
+    color: var(--p-tinta-3);
+  }
+
+  > p {
+    margin-bottom: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+.pr-detalles {
+  margin-top: 0.5rem;
+
+  summary {
+    min-height: var(--p-toque);
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-size: var(--p-t-peq);
+    color: var(--p-acento-texto);
+  }
+}
+
+.pr-form {
+  margin-top: 0.5rem;
+
+  [hidden] {
+    display: none;
+  }
+}
+
+.pr-rejilla {
+  display: grid;
+  gap: 0 1rem;
+
+  @media (min-width: 40rem) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.pr-ancho {
+  grid-column: 1 / -1;
+}
+
+.pr-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 0.75rem;
+
+  > .p-campo {
+    flex: 1 1 9rem;
+    min-width: 0;
+  }
+
+  &--buscar {
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    align-items: center;
+
+    input {
+      flex: 1 1 12rem;
+      min-width: 0;
+      min-height: var(--p-toque);
+      padding: 0.5rem 0.8rem;
+      background: var(--p-fondo);
+      border: 1px solid var(--p-linea-2);
+      border-radius: var(--p-r-mini);
+      color: var(--p-tinta);
+      font: inherit;
+    }
+  }
+}
+
+.pr-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pr-mensaje,
+.pr-codigo {
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  background: var(--p-fondo);
+  border: 1px solid var(--p-linea-2);
+  border-radius: var(--p-r-mini);
+  color: var(--p-tinta);
+  font: inherit;
+  line-height: 1.5;
+}
+
+.pr-codigo {
+  font-family: ui-monospace, 'Cascadia Mono', Menlo, monospace;
+  font-size: var(--p-t-peq);
+}
+
+.pr-niveles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+
+  legend {
+    width: 100%;
+    margin-bottom: 0.4rem;
+    font-size: var(--p-t-peq);
+    font-weight: 500;
+  }
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: var(--p-toque);
+    padding: 0 0.75rem 0 0.45rem;
+    border: 1px solid var(--p-linea-2);
+    border-radius: var(--p-r-pildora);
+    font-size: var(--p-t-peq);
+    cursor: pointer;
+
+    &:has(input:checked) {
+      border-color: var(--p-acento-texto);
+      background: var(--p-tarjeta-2);
+    }
+
+    &:has(input:focus-visible) {
+      outline: 2px solid var(--p-acento-texto);
+    }
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+}
+
+.pr-historial {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+
+  li {
+    display: grid;
+    gap: 0.2rem;
+    padding-left: 0.75rem;
+    border-left: 2px solid var(--p-linea-2);
+    font-size: var(--p-t-peq);
+  }
+
+  li[data-tipo='etapa'] {
+    border-left-color: var(--p-acento-linea);
+  }
+}
+
+.pr-perfiles {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0;
+  list-style: none;
+  font-size: var(--p-t-peq);
+  overflow-wrap: anywhere;
+}
+
+.pr-quitar {
+  min-height: var(--p-toque);
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--p-tinta-2);
+  font: inherit;
+  font-size: var(--p-t-peq);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.pr-borrar {
+  margin-top: 1rem;
+}
+
+// --- Recursos ----------------------------------------------------------------
+.pr-recursos {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  margin-bottom: 1.5rem;
+  list-style: none;
+
+  li {
+    display: grid;
+    gap: 0.3rem;
+    justify-items: start;
+  }
+}
+
+.pr-documento {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+
+  h2,
+  h3,
+  h4 {
+    margin: 1.25rem 0 0.5rem;
+  }
+
+  p,
+  ul,
+  ol,
+  blockquote,
+  pre {
+    margin-bottom: 0.85rem;
+  }
+
+  ul,
+  ol {
+    padding-left: 1.25rem;
+  }
+
+  blockquote {
+    padding-left: 0.85rem;
+    border-left: 2px solid var(--p-acento-linea);
+    color: var(--p-tinta-2);
+  }
+
+  pre {
+    padding: 0.75rem;
+    background: var(--p-fondo);
+    border-radius: var(--p-r-mini);
+    font-size: var(--p-t-micro);
+    overflow-x: auto;
+  }
+}
+
+// --- Mapas -------------------------------------------------------------------
+.pr-mapa {
+  height: min(70vh, 640px);
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--p-linea);
+  border-radius: var(--p-r-img);
+  background: var(--p-tarjeta);
+  overflow: hidden;
+
+  &--mini {
+    height: 300px;
+  }
+
+  // Las teselas claras de OpenStreetMap, oscurecidas para que no deslumbren en el panel.
+  .leaflet-tile-pane {
+    filter: brightness(0.78) contrast(1.05) saturate(0.85);
+  }
+}
+
+.pr-marca {
+  background: none;
+  border: 0;
+
+  .pr-nivel {
+    width: 28px;
+    height: 28px;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.6);
+  }
+
+  &--aprox .pr-nivel {
+    border: 2px dashed #ffffff;
+  }
+
+  &--foco .pr-nivel {
+    outline: 3px solid var(--p-acento);
+    outline-offset: 2px;
+  }
+
+  &--origen .pr-nivel {
+    width: 30px;
+    height: 30px;
+    background: var(--p-acento);
+    color: var(--p-tinta-sobre-acento);
+  }
+}
+
+.pr-globo {
+  font-family: var(--p-fuente);
+  color: #1c1d20;
+
+  h4 {
+    margin: 0.2rem 0;
+    font-size: 1rem;
+  }
+
+  p {
+    margin: 0.25rem 0 !important;
+  }
+
+  .pr-etapa {
+    color: #1c1d20;
+    border-color: #8f8f98;
+  }
+
+  &__enlaces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+}

@@ -1,0 +1,53 @@
+// _tokens.scss — los tokens del panel, una sola capa: --p-*.
+//
+// Un tema oscuro gris, la fuente del sistema y UN color propio, el acento, que
+// la integración inyecta ya comprobado (integracion/color.mjs):
+//
+//   --p-acento              relleno de botones y marcas
+//   --p-acento-texto        el acento como texto, aclarado si no llega a 4,5:1
+//   --p-tinta-sobre-acento  negro o blanco, el que más contraste dé
+//
+// Contrastes medidos (WCAG) sobre --p-fondo / --p-tarjeta / --p-tarjeta-2:
+//   --p-tinta 16,6 / 15,3 / 13,9 · --p-tinta-2 9,4 / 8,6 / 7,8 · --p-tinta-3 5,7 / 5,3 / 4,8
+//   --p-aviso 9,0 / 8,3 / 7,5 · --p-exito 10,7 / 9,9 / 9,0
+// Si cambian el fondo o la tarjeta, cambian también en integracion/color.mjs.
+
+:root {
+  --p-fondo: #141517;
+  --p-barra: #0e0f11;
+  --p-tarjeta: #1c1d20;
+  --p-tarjeta-2: #24252a;
+
+  --p-tinta: #f4f4f5;
+  --p-tinta-2: #b9b9c0;
+  --p-tinta-3: #8f8f98;
+
+  --p-linea: rgb(255 255 255 / 0.1);
+  --p-linea-2: rgb(255 255 255 / 0.18);
+
+  --p-aviso: #ff9b8a;
+  --p-exito: #8fd6a4;
+
+  // El acento por defecto; la integración lo sustituye en un <style> del layout.
+  --p-acento: #dec185;
+  --p-acento-texto: var(--p-acento);
+  --p-tinta-sobre-acento: #111111;
+  --p-acento-linea: color-mix(in srgb, var(--p-acento-texto) 40%, transparent);
+
+  --p-fuente: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --p-t-cuerpo: 1rem;
+  --p-t-peq: 0.875rem;
+  --p-t-micro: 0.75rem;
+
+  --p-r-mini: 10px;
+  --p-r-img: 14px;
+  --p-r-pildora: 999px;
+
+  // Alto mínimo de lo que se toca (WCAG 2.5.8): el panel se usa desde el teléfono.
+  --p-toque: 44px;
+
+  --p-curva: cubic-bezier(0.16, 1, 0.3, 1);
+
+  color-scheme: dark;
+}

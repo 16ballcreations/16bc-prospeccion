@@ -1,0 +1,25 @@
+---
+/**
+ * Subnav.astro — las pestañas de la prospección: la lista, el mapa, los
+ * recursos y el CSV del embudo. Una sola entrada en el menú del panel.
+ */
+import { rutaPanel } from '../nucleo/ruta';
+import { cfgProspectos } from './panel';
+
+interface Props {
+  activa: 'lista' | 'mapa' | 'recursos' | 'nuevo';
+  /** La campaña y el rubro que se están viendo: el mapa abre la misma lista. */
+  consulta?: string;
+}
+const { activa, consulta = '' } = Astro.props as Props;
+const q = consulta ? `?${consulta}` : '';
+const conMapa = !!cfgProspectos().mapa;
+---
+
+<nav class="pr-subnav" aria-label="Prospección">
+  <a href={`${rutaPanel('/prospectos')}${q}`} aria-current={activa === 'lista' ? 'page' : undefined}>Lista</a>
+  {conMapa && <a href={`${rutaPanel('/prospectos/mapa')}${q}`} aria-current={activa === 'mapa' ? 'page' : undefined}>Mapa</a>}
+  <a href={rutaPanel('/prospectos/recursos')} aria-current={activa === 'recursos' ? 'page' : undefined}>Recursos</a>
+  <a href={rutaPanel('/prospectos/nuevo')} aria-current={activa === 'nuevo' ? 'page' : undefined}>+ Nuevo prospecto</a>
+  <a href={rutaPanel('/prospectos/embudo.csv')} download>Embudo (CSV)</a>
+</nav>

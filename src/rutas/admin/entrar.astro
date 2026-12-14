@@ -1,0 +1,111 @@
+---
+/**
+ * <prefijo>/entrar — la única entrada al panel. GET pinta el formulario, POST
+ * lo comprueba.
+ *
+ * EL ORDEN DEL POST
+ * ===========================================================================
+ *   1. `Origin`            ya lo comprobó la puerta antes de llegar aquí.
+ *   2. Límite de intentos  ANTES de derivar el hash: el coste de PBKDF2 no
+ *                          puede usarse como ataque de agotamiento.
+ *   3. El hash (PBKDF2, decenas de ms a propósito).
+ *   4. Anotar el intento.
+ *   5. Abrir sesión y redirigir con 303 (recargar no reenvía la clave).
+ *
+ * El mensaje de error es siempre el mismo; lo único que se dice es cuántos
+ * intentos quedan, que no le sirve a quien prueba a ciegas y sí a quien lo usa.
+ */
+import Panel from '../../layouts/Panel.astro';
+import config from 'virtual:panel/config';
+import { baseDeDatos, secreto, mensaje } from '../../nucleo/entorno';
+import { SECRETO, destinoSeguro } from '../../nucleo/puerta';
+import { esLaClave } from '../../nucleo/clave';
+import { abrirSesion, idDeLaPeticion, sesionValida } from '../../nucleo/sesion';
+import { ipDe, revisarIntentos, anotarIntento, MAX_FALLOS, MINUTOS_VENTANA } from '../../nucleo/intentos';
+import { ruta, rutaPanel } from '../../nucleo/ruta';
+
+export const prerender = false;
+
+const volver = destinoSeguro(Astro.url.searchParams.get('volver'));
+let error = '';
+let restantes = MAX_FALLOS;
+
+/* Ya dentro: no se pinta el formulario, se va al panel. */
+if (Astro.request.method === 'GET') {
+  try {
+    const dentro = await sesionValida(baseDeDatos(Astro.locals), idDeLaPeticion(Astro.request));
+    if (dentro) return Astro.redirect(volver, 303);
+  } catch {
+    /* Sin base no se puede comprobar: se pinta el formulario. */
+  }
+}
+
+if (Astro.request.method === 'POST') {
+  const hash = secreto(Astro.locals, SECRETO);
+  const ip = ipDe(Astro.request);
+  try {
+    const db = baseDeDatos(Astro.locals);
+    const estado = await revisarIntentos(db, ip);
+    restantes = estado.restantes;
+
+    if (estado.bloqueado) {
+      error = `Demasiados intentos. Espera ${MINUTOS_VENTANA} minutos y vuelve a probar.`;
+    } else {
+      const forma = await Astro.request.formData();
+      const clave = String(forma.get('clave') ?? '');
+      const correcta = await esLaClave(clave, hash);
+      await anotarIntento(db, ip, correcta);
+
+      if (correcta) {
+        const { cookie } = await abrirSesion(db, ip, Astro.request.headers.get('User-Agent') ?? '');
+        return new Response(null, {
+          status: 303,
+          headers: { Location: volver, 'Set-Cookie': cookie, 'Cache-Control': 'no-store' },
+        });
+      }
+
+      restantes = Math.max(0, restantes - 1);
+      error =
+        restantes > 0
+          ? `Esa clave no es. Te quedan ${restantes} ${restantes === 1 ? 'intento' : 'intentos'}.`
+          : `Esa clave no es. Espera ${MINUTOS_VENTANA} minutos antes de volver a probar.`;
+    }
+  } catch (fallo) {
+    /* Nunca un 500 sin cuerpo: se repinta con un mensaje y el motivo va al log. */
+    console.error('[panel] fallo al entrar:', mensaje(fallo));
+    error = 'No se pudo comprobar la clave en este momento. Inténtalo otra vez en un minuto.';
+  }
+}
+
+/* Un POST fallido responde 400 (429 si está bloqueado): se distingue sin leer el HTML. */
+if (Astro.request.method === 'POST' && error) {
+  Astro.response.status = restantes === 0 && error.startsWith('Demasiados') ? 429 : 400;
+}
+
+const accion = rutaPanel(`/entrar${volver !== rutaPanel() ? `?volver=${encodeURIComponent(volver)}` : ''}`);
+---
+
+<Panel titulo="Entrar" desnudo>
+  <div class="p-entrar">
+    <div class="p-entrar__caja">
+      {config.marca.logo && <img class="p-entrar__logo" src={ruta(config.marca.logo)} alt="" width="56" height="56" />}
+      <h1 class="p-titulo">Panel de {config.marca.nombre}</h1>
+      <p class="p-entradilla">Escribe la clave para administrar el sitio.</p>
+
+      {error && <p class="p-error" role="alert">{error}</p>}
+
+      <form method="post" action={accion}>
+        <label class="p-campo">
+          <span class="p-campo__etiqueta">Clave</span>
+          <input type="password" name="clave" autocomplete="current-password" required autofocus enterkeyhint="go" />
+        </label>
+        <button class="p-boton p-boton--acento p-boton--ancho" type="submit">Entrar</button>
+      </form>
+
+      <p class="p-nota">
+        Esta página no aparece en buscadores. Si no recuerdas la clave, no se puede recuperar: se cambia con
+        <code>npm run poner-clave</code>.
+      </p>
+    </div>
+  </div>
+</Panel>

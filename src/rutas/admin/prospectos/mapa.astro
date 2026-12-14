@@ -1,0 +1,140 @@
+---
+/**
+ * <prefijo>/prospectos/mapa — los prospectos de una lista en el mapa, cada uno
+ * con el número de su nivel, y el punto de partida de la campaña. Filtros por
+ * nivel y por etapa (en el navegador).
+ * Con `prospectos.mapa: false` no existe: vuelve a la lista.
+ */
+import Panel from '../../../layouts/Panel.astro';
+import Subnav from '../../../prospectos/Subnav.astro';
+import { baseDeDatos, mensaje } from '../../../nucleo/entorno';
+import { rutaPanel } from '../../../nucleo/ruta';
+import { leerCampanas, leerListas, prospectosDelMapa, type Campana, type FilaMapa, type Lista } from '../../../prospectos/leer';
+import { etapaDe, etiquetaEtapa, etiquetaRubro, nivelEfectivo } from '../../../prospectos/modelo';
+import { cfgProspectos, elegirLista, GEO, gruposDeListas, LEAFLET, tintaSobre } from '../../../prospectos/panel';
+import '../../../../estilos/prospectos.scss';
+
+export const prerender = false;
+
+const cfg = cfgProspectos();
+if (!cfg.mapa) return Astro.redirect(rutaPanel('/prospectos'), 303);
+
+let listas: Lista[] = [];
+let campanas: Campana[] = [];
+let filas: FilaMapa[] = [];
+let campana = '';
+let rubro = '';
+try {
+  const db = baseDeDatos(Astro.locals);
+  [listas, campanas] = await Promise.all([leerListas(db), leerCampanas(db)]);
+  if (!listas.length) return Astro.redirect(rutaPanel('/prospectos'), 303);
+  ({ campana, rubro } = elegirLista(listas, campanas.map((c) => c.id), Astro.url.searchParams));
+  filas = await prospectosDelMapa(db, { campana, rubro });
+} catch (fallo) {
+  console.error('[prospectos] mapa:', mensaje(fallo));
+}
+
+const c = campanas.find((x) => x.id === campana);
+const descarta = cfg.niveles.find((n) => n.descarta)?.id ?? null;
+const descartado = etapaDe(cfg, 'descartado');
+const puestos = filas.filter((f) => f.lat !== null && f.lng !== null);
+const sinPunto = filas.filter((f) => f.lat === null || f.lng === null);
+const foco = Number(Astro.url.searchParams.get('id')) || null;
+const DATOS = {
+  puntos: puestos.map((f) => {
+    const n = nivelEfectivo(cfg, f.nivel, f.nivel_investigacion);
+    return {
+      id: f.id,
+      href: rutaPanel(`/prospectos/${f.id}`),
+      codigo: f.codigo,
+      puesto: f.puesto,
+      nivel: n.id,
+      color: n.color,
+      tinta: tintaSobre(n.color),
+      etiquetaNivel: n.etiqueta,
+      negocio: f.negocio,
+      categoria: f.categoria,
+      direccion: f.direccion ?? f.barrio,
+      canal: f.canal,
+      enlace: f.enlace,
+      etapa: f.etapa,
+      etiquetaEtapa: etiquetaEtapa(cfg, f.etapa),
+      proxima: f.proxima_accion,
+      fecha: f.proxima_fecha,
+      lat: f.lat!,
+      lng: f.lng!,
+      geo: f.geo,
+      etiquetaGeo: GEO[f.geo ?? ''] ?? '',
+    };
+  }),
+  origen: c && c.origen_lat !== null && c.origen_lng !== null ? { lat: c.origen_lat, lng: c.origen_lng, lugar: c.lugar } : null,
+  foco,
+  centro: cfg.mapa.centro,
+  zoom: cfg.mapa.zoom,
+};
+const grupos = gruposDeListas(cfg, listas, new Map(campanas.map((x) => [x.id, x.nombre])), campanas.map((x) => x.id));
+const consulta = `c=${encodeURIComponent(campana)}${rubro ? `&r=${encodeURIComponent(rubro)}` : ''}`;
+---
+
+<Panel titulo="Mapa" seccion="prospectos">
+  <Subnav activa="mapa" consulta={consulta} />
+  <h1 class="p-titulo">{rubro ? etiquetaRubro(cfg, rubro === '-' ? null : rubro) : (c?.nombre ?? 'Dónde están')}</h1>
+  <form method="get" class="pr-elegir">
+    <label class="p-campo p-campo--compacto">
+      <span class="p-campo__etiqueta">Lista</span>
+      <select name="l" data-enviar>
+        {grupos.map((g) => (
+          <optgroup label={g.etiqueta}>{g.opciones.map((o) => <option value={o.valor} selected={o.valor === `${campana}|${rubro}`}>{o.etiqueta}</option>)}</optgroup>
+        ))}
+      </select>
+    </label>
+    <noscript><button class="p-boton p-boton--linea p-boton--chico" type="submit">Ver</button></noscript>
+    <span class="pr-sub" data-cuenta>{puestos.length} en el mapa · {sinPunto.length} sin ubicar</span>
+  </form>
+
+  <nav class="pr-filtros" id="pr-mapa-niveles" aria-label={cfg.textos.nivel}>
+    {cfg.niveles.map((n) => (
+      <label class="pr-mapa-filtro" aria-pressed={n.id !== descarta ? 'true' : 'false'}>
+        <input type="checkbox" value={n.id} checked={n.id !== descarta} />
+        <i class="pr-nivel" style={`--n:${n.color ?? 'var(--p-tarjeta-2)'};--t:${tintaSobre(n.color)}`}>{n.id}</i>{n.etiqueta}
+      </label>
+    ))}
+  </nav>
+  <nav class="pr-filtros" id="pr-mapa-etapas" aria-label="Etapas">
+    {cfg.etapas.map((e) => (
+      <label class="pr-mapa-filtro" aria-pressed={e.id !== descartado ? 'true' : 'false'}>
+        <input type="checkbox" value={e.id} checked={e.id !== descartado} />{e.etiqueta}
+      </label>
+    ))}
+  </nav>
+
+  <div id="pr-mapa" class="pr-mapa" aria-label="Mapa de prospectos"></div>
+  <p class="p-nota">Un punto con borde punteado es una ubicación aproximada. La estrella es el punto de partida{c?.lugar ? `: ${c.lugar}` : ''}.</p>
+
+  {sinPunto.length > 0 && (
+    <section class="p-tarjeta pr-bloque">
+      <h2 class="p-seccion__titulo">Sin ubicar ({sinPunto.length})</h2>
+      <ul class="pr-perfiles">
+        {sinPunto.map((f) => {
+          const n = nivelEfectivo(cfg, f.nivel, f.nivel_investigacion);
+          return (
+            <li>
+              <i class="pr-nivel" style={`--n:${n.color ?? 'var(--p-tarjeta-2)'};--t:${tintaSobre(n.color)}`}>{n.id}</i>{' '}
+              <a href={`${rutaPanel(`/prospectos/${f.id}`)}#ubicacion`}>{f.negocio}</a> <span class="pr-sub">· {f.direccion || 'sin dirección'}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  )}
+
+  <script is:inline src={LEAFLET.js} integrity={LEAFLET.jsIntegridad} crossorigin="anonymous"></script>
+  <link rel="stylesheet" href={LEAFLET.css} integrity={LEAFLET.cssIntegridad} crossorigin="anonymous" />
+  <script type="application/json" id="pr-mapa-datos" set:html={JSON.stringify(DATOS).replace(/</g, '\\u003c')} />
+</Panel>
+
+<script>
+  import { mapaCampana } from '../../../prospectos/navegador';
+  document.querySelectorAll<HTMLSelectElement>('select[data-enviar]').forEach((s) => s.addEventListener('change', () => s.form?.submit()));
+  mapaCampana();
+</script>
