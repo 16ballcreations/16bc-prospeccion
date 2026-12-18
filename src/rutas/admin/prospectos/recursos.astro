@@ -5,7 +5,6 @@
  * escriben aquí.
  */
 import Panel from '../../../layouts/Panel.astro';
-import Subnav from '../../../prospectos/Subnav.astro';
 import { baseDeDatos, mensaje } from '../../../nucleo/entorno';
 import { formatearFecha } from '../../../nucleo/regional';
 import { rutaPanel } from '../../../nucleo/ruta';
@@ -43,8 +42,7 @@ const nombre = new Map(campanas.map((c) => [c.id, c.nombre]));
 const borrado = Astro.url.searchParams.get('ok') === 'borrado';
 ---
 
-<Panel titulo="Recursos" seccion="prospectos">
-  <Subnav activa="recursos" />
+<Panel titulo="Recursos" seccion="recursos">
   <h1 class="p-titulo">Los recursos</h1>
   <p class="p-entradilla">Guiones, notas de campo y lo que sirva para escribir y llamar. En Markdown.</p>
   {borrado && <p class="p-exito" role="status">Recurso borrado.</p>}

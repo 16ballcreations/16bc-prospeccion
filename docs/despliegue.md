@@ -78,7 +78,7 @@ Aplica las migraciones a la base local:
 npm run migrar:local
 ```
 
-Debe terminar con una tabla de tres filas (`0001_sesiones.sql`, `0002_auditoria.sql`, `0003_prospectos.sql`), todas ✅. Si pregunta «Ok to proceed?», responde `y`.
+Debe terminar con una tabla de cuatro filas (`0001_sesiones.sql`, `0002_auditoria.sql`, `0003_prospectos.sql`, `0004_campanas_version.sql`), todas ✅. Si pregunta «Ok to proceed?», responde `y`.
 
 Genera la clave del panel y su hash:
 
@@ -217,12 +217,13 @@ Con `<BASE>` = `http://localhost:8799` (local) o la dirección publicada:
 | `<BASE>/admin` sin sesión | 303 a `/admin/entrar?volver=%2Fadmin` |
 | `<BASE>/admin/entrar` | 200, el formulario «Clave» con el nombre de `marca.nombre` |
 | Entrar con la clave | 303 a `/admin` y una cookie `panel_sesion` (HttpOnly, Secure, SameSite=Strict, Path=/admin) |
-| `<BASE>/admin` | 200. En el menú: **Inicio** y **Prospectos**; las tarjetas «Prospectos para hoy» y «Llamadas por registrar» |
+| `<BASE>/admin` | 200. En el menú: **Inicio**, **Prospectos**, **Campañas**, **Activar mapa** y **Recursos**, con «+ Nuevo prospecto» y «Descargar en Excel» a la derecha; las tarjetas «Prospectos para hoy» y «Llamadas por registrar» |
 | `<BASE>/admin/prospectos` | 200, la campaña con sus prospectos y las etapas (Por contactar…) |
-| `<BASE>/admin/prospectos/mapa` | 200, el mapa con los puntos (necesita internet: Leaflet y OpenStreetMap) |
+| `<BASE>/admin/prospectos/campanas` | 200, las campañas con «Editar» y «Borrar la campaña» |
+| `<BASE>/admin/prospectos/mapa` | 200, «El mapa está apagado» con el botón «Activar mapa»; al activarlo, el mapa con los puntos (necesita internet: Leaflet y OpenStreetMap) |
 | `<BASE>/admin/prospectos/recursos` | 200, el guion |
 | `<BASE>/admin/prospectos/nuevo` | 200, el formulario para agregar uno |
-| `<BASE>/admin/prospectos/embudo.csv` | 200, `text/csv; charset=utf-8`, se descarga |
+| `<BASE>/admin/prospectos/embudo.csv` («Descargar en Excel») | 200, `text/csv; charset=utf-8`, se descarga |
 | En una ficha, «Ya lo envié» | Vuelve a la ficha con «Primer mensaje enviado: el seguimiento queda agendado.» |
 
 Desde la terminal (bash; en PowerShell usa `curl.exe` en vez de `curl`):
@@ -267,5 +268,6 @@ Si algo sale mal: vuelve al commit anterior (`git checkout <commit>`), `npm ci` 
 | En local la lista sale vacía con `wrangler dev` | Falta `--persist-to .wrangler/state`: usa otra base local | Usa `npm run local` (ya lo lleva). |
 | `verificar-puerta` falla tras el build | Una página del panel salió como HTML estático | No pongas páginas propias en `src/pages/admin/`; las del panel van en `src/rutas/` y se registran en `integracion/rutas.mjs`, con `export const prerender = false`. |
 | La lista dice «Todavía no hay prospectos» en producción | La campaña se cargó solo en `--local` | `npx wrangler d1 execute prospeccion --remote --file tmp/mi-campana.sql`. |
+| No se ve el mapa ni en la ficha ni en «Mapa» | Empieza apagado en cada navegador | «Activar mapa» en el menú. |
 | El mapa sale gris con «El mapa no cargó» | Sin internet, o un bloqueador corta unpkg.com / openstreetmap.org | El resto de la ficha funciona igual; permite esos dominios. Sin mapa del todo: `prospectos: { mapa: false }`. |
 | `cargar-prospectos`: `prospecto 3 (P003): falta \`negocio\`` (u otro) | El JSON no cumple el formato | El mensaje dice qué prospecto y qué campo; corrige el JSON y repite. |

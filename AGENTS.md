@@ -33,4 +33,4 @@ El binding debe llamarse `DB`. Si cambias un nombre, cámbialo en `wrangler.json
 
 ## Cómo comprobar
 
-Después de publicar (o con `npm run local`, en `http://localhost:8799`), sigue la tabla «Comprobar que funciona» de la guía: `/admin` sin sesión da 303 a `/admin/entrar`, entrar da 303 con la cookie `panel_sesion`, y `/admin`, `/admin/prospectos`, `/mapa`, `/recursos`, `/nuevo` y `/embudo.csv` dan 200.
+Después de publicar (o con `npm run local`, en `http://localhost:8799`), sigue la tabla «Comprobar que funciona» de la guía: `/admin` sin sesión da 303 a `/admin/entrar`, entrar da 303 con la cookie `panel_sesion`, y `/admin`, `/admin/prospectos`, `/campanas`, `/mapa`, `/recursos`, `/nuevo` y `/embudo.csv` dan 200 (el mapa empieza apagado: `/mapa` muestra «Activar mapa»).

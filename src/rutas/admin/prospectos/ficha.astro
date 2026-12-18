@@ -8,7 +8,6 @@
  * pestaña guardó antes, 409 y nada se pisa (src/prospectos/escribir.ts).
  */
 import Panel from '../../../layouts/Panel.astro';
-import Subnav from '../../../prospectos/Subnav.astro';
 import config from 'virtual:panel/config';
 import { baseDeDatos, mensaje } from '../../../nucleo/entorno';
 import { formatearFecha, formatearPrecio } from '../../../nucleo/regional';
@@ -136,8 +135,7 @@ const MINI = mapaActivo(Astro.cookies) && cfg.mapa
   : null;
 ---
 
-<Panel titulo={p.negocio} seccion="prospectos">
-  <Subnav activa="lista" consulta={`c=${encodeURIComponent(p.campana)}`} />
+<Panel titulo={p.negocio} seccion="prospectos" consulta={`c=${encodeURIComponent(p.campana)}`}>
   <p class="pr-migas">
     <a href={volver}>← {campana?.nombre ?? p.campana}</a> · {p.codigo}{p.puesto !== null && ` · puesto ${p.puesto}`}{p.rubro && cfg.rubros.length ? ` · ${etiquetaRubro(cfg, p.rubro)}` : ''}
   </p>

@@ -5,7 +5,6 @@
  * su ficha en «Ubicación». Lo escrito vuelve intacto si algo falta.
  */
 import Panel from '../../../layouts/Panel.astro';
-import Subnav from '../../../prospectos/Subnav.astro';
 import { baseDeDatos, mensaje } from '../../../nucleo/entorno';
 import { rutaPanel } from '../../../nucleo/ruta';
 import { leerCampanas, type Campana } from '../../../prospectos/leer';
@@ -46,8 +45,7 @@ const nivel = Number(v.nivel ?? cfg.nivelNuevo);
 const canal = v.canal ?? cfg.canales[0];
 ---
 
-<Panel titulo="Nuevo prospecto" seccion="prospectos">
-  <Subnav activa="nuevo" />
+<Panel titulo="Nuevo prospecto" seccion="nuevo">
   <h1 class="p-titulo">Un prospecto nuevo</h1>
   {error && <p class="p-error" role="alert">{error}</p>}
 

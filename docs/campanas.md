@@ -54,7 +54,8 @@ El comando no toca la base: escribe el SQL para revisarlo, y el mismo fichero va
 
 - la etapa, el próximo paso, el historial y el nivel elegido a mano;
 - el punto marcado a mano en el mapa;
+- el nombre y el lugar de la campaña si se editaron en «Campañas» (el punto de partida, `origen`, siempre sale del JSON);
 - el primer mensaje, el contacto o las notas que se editaron en el panel;
 - `descartar` solo descarta a uno que sigue en la etapa inicial.
 
-Un prospecto que sale del JSON no se borra. Un documento largo se parte en trozos (D1 rechaza sentencias de más de 100 KB).
+Un prospecto que sale del JSON no se borra; para quitarlo, bórralo desde su ficha. Al revés, un prospecto o una campaña que borraste en el panel vuelve a aparecer si recargas un JSON que todavía lo trae (sin lo trabajado): quítalo también del JSON. Un documento largo se parte en trozos (D1 rechaza sentencias de más de 100 KB).

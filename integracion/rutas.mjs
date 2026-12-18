@@ -23,8 +23,21 @@ export const RUTAS = [
   ['/prospectos/[id]', 'src/rutas/admin/prospectos/ficha.astro'],
 ];
 
-/** Las secciones del menú del panel, con su subruta. */
+/**
+ * El menú del panel: una sola barra. Las secciones a la izquierda, con su
+ * subruta; `lista: true` lleva la campaña que se está viendo; `mapa: true` solo
+ * existe si la config tiene mapa, y dice «Activar mapa» mientras está apagado.
+ */
 export const SECCIONES = [
   { clave: 'inicio', etiqueta: 'Inicio', href: '' },
-  { clave: 'prospectos', etiqueta: 'Prospectos', href: '/prospectos' },
+  { clave: 'prospectos', etiqueta: 'Prospectos', href: '/prospectos', lista: true },
+  { clave: 'campanas', etiqueta: 'Campañas', href: '/prospectos/campanas' },
+  { clave: 'mapa', etiqueta: 'Mapa', href: '/prospectos/mapa', lista: true, mapa: true },
+  { clave: 'recursos', etiqueta: 'Recursos', href: '/prospectos/recursos' },
+];
+
+/** Los botones a la derecha del menú. */
+export const ACCIONES = [
+  { clave: 'nuevo', etiqueta: '+ Nuevo prospecto', href: '/prospectos/nuevo', acento: true },
+  { clave: 'excel', etiqueta: 'Descargar en Excel', href: '/prospectos/embudo.csv', descargar: true },
 ];
