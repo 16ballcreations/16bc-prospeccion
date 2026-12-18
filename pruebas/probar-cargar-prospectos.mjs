@@ -85,6 +85,9 @@ caso('el recurso se actualiza y sube de versión', q("SELECT cuerpo, version FRO
 db.sqlite.exec("UPDATE prospectos SET etapa = 'reunion' WHERE codigo = 'P004'");
 db.sqlite.exec(sqlDeCampana(leerCampana(json), { leerArchivo: (r) => readFileSync(join(fijas, r), 'utf8') }));
 caso('«descartar» no saca de su etapa a uno que ya se trabajó', q("SELECT etapa FROM prospectos WHERE codigo = 'P004'").etapa === 'reunion');
+db.sqlite.exec("UPDATE campanas SET nombre = 'Renombrada en el panel', editada = 1");
+db.sqlite.exec(sqlDeCampana(leerCampana(json), { leerArchivo: (r) => readFileSync(join(fijas, r), 'utf8') }));
+caso('el nombre de la campaña editado en el panel se queda', q('SELECT nombre FROM campanas').nombre === 'Renombrada en el panel');
 
 console.log('\n=== 4. UN RECURSO LARGO VA EN TROZOS ===\n');
 const largo = 'x'.repeat(95_000);

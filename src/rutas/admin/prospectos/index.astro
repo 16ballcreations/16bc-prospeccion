@@ -72,6 +72,7 @@ const titulo = !campana ? 'Para hoy, todas las campañas' : rubro ? etiquetaRubr
 <Panel titulo="Prospectos" seccion="prospectos">
   <Subnav activa="lista" consulta={ambito} />
   <h1 class="p-titulo">{listas.length ? titulo : 'Todavía no hay prospectos'}</h1>
+  {q.get('ok') === 'borrado' && <p class="p-exito" role="status">Prospecto borrado.</p>}
   {sinBase && <p class="p-error" role="alert">No se pudo leer la prospección.</p>}
 
   {!sinBase && !listas.length && (

@@ -93,3 +93,17 @@ export const LEAFLET = {
   js: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   jsIntegridad: 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=',
 };
+
+/**
+ * El mapa no carga siempre: se enciende con «Activar mapa» y queda así en ese
+ * navegador (una cookie, como la sesión: HttpOnly, SameSite=Strict, solo bajo
+ * el panel). Apagado, ninguna página pide Leaflet ni las teselas.
+ * Con `prospectos.mapa: false` en la config no existe ni el botón.
+ */
+export const COOKIE_MAPA = 'panel_mapa';
+
+interface Galletas {
+  get(nombre: string): { value: string } | undefined;
+}
+
+export const mapaActivo = (cookies: Galletas): boolean => !!cfgProspectos().mapa && cookies.get(COOKIE_MAPA)?.value === '1';

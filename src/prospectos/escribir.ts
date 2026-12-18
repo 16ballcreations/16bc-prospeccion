@@ -19,7 +19,7 @@
 
 import type { BaseEscritura, Sentencia } from '../nucleo/entorno';
 import { actualizarConVersion, auditar, cerrojo, guardar, type MotivoFallo } from '../nucleo/auditoria';
-import type { FilaProspecto } from './leer';
+import type { Campana, FilaProspecto } from './leer';
 import { sinRubro } from './leer';
 import {
   ASISTIO,
@@ -492,6 +492,75 @@ export async function borrarRecurso(db: BaseEscritura, slug: string, version: nu
   const r = await guardar(db, [
     db.prepare('DELETE FROM recursos WHERE slug = ?1 AND version = ?2').bind(slug, version),
     cerrojo(db, { entidad: 'recurso', entidadId: slug, accion: 'borrar', antes }),
+  ]);
+  return fallo(r);
+}
+
+/* --------------------------------------------------------------- borrar */
+
+/**
+ * Borra un prospecto con su historial. La fila entera queda en la auditoría
+ * (`antes`): es lo que permite rehacerlo a mano. Ojo: si sigue en el JSON de
+ * su campaña, recargarla lo vuelve a crear, sin lo trabajado.
+ */
+export async function borrarProspecto(db: BaseEscritura, p: FilaProspecto, version: number): Promise<Resultado> {
+  const r = await guardar(db, [
+    db.prepare('DELETE FROM prospecto_eventos WHERE prospecto_id = ?1').bind(p.id),
+    db.prepare('DELETE FROM prospectos WHERE id = ?1 AND version = ?2').bind(p.id, version),
+    cerrojo(db, { entidad: 'prospecto', entidadId: p.id, accion: 'borrar', antes: p, nota: p.negocio }),
+  ]);
+  return fallo(r);
+}
+
+/* --------------------------------------------------------------- campañas */
+
+export interface ValoresCampana {
+  nombre: string;
+  lugar?: string;
+  lat?: string;
+  lng?: string;
+}
+
+/**
+ * Edita el nombre, el lugar y el punto de partida de una campaña. El id (el
+ * slug) no cambia: es lo que une la campaña con su JSON. Queda marcada como
+ * editada: recargar el JSON ya no pisa estos campos.
+ */
+export async function guardarCampana(db: BaseEscritura, c: Campana, version: number, v: ValoresCampana): Promise<Resultado> {
+  const nombre = (v.nombre ?? '').trim().slice(0, 80);
+  if (!nombre) return { ok: false, motivo: 'invalido', detalle: 'Escribe el nombre de la campaña.' };
+  const lugar = (v.lugar ?? '').trim().slice(0, 160) || null;
+  const latTxt = (v.lat ?? '').trim().replace(',', '.');
+  const lngTxt = (v.lng ?? '').trim().replace(',', '.');
+  let lat: number | null = null;
+  let lng: number | null = null;
+  if (latTxt || lngTxt) {
+    lat = Number(latTxt);
+    lng = Number(lngTxt);
+    if (!latTxt || !lngTxt || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+      return { ok: false, motivo: 'invalido', detalle: 'El punto de partida necesita latitud y longitud válidas (o déjalas las dos vacías).' };
+    }
+  }
+  if (nombre === c.nombre && lugar === c.lugar && lat === c.origen_lat && lng === c.origen_lng) return { ok: true };
+  const r = await guardar(db, [
+    actualizarConVersion(db, 'campanas', c.id, version, { nombre, lugar, origen_lat: lat, origen_lng: lng, editada: 1 }),
+    cerrojo(db, { entidad: 'campana', entidadId: c.id, accion: 'editar', antes: { nombre: c.nombre, lugar: c.lugar, origen_lat: c.origen_lat, origen_lng: c.origen_lng } }),
+  ]);
+  return fallo(r);
+}
+
+/**
+ * Borra una campaña con TODOS sus prospectos y su historial. Sus recursos no
+ * se borran: pasan a «General». El cerrojo va tras el DELETE de la campaña:
+ * si otra pestaña la cambió, no se borra nada.
+ */
+export async function borrarCampana(db: BaseEscritura, c: Campana, version: number): Promise<Resultado> {
+  const r = await guardar(db, [
+    db.prepare('DELETE FROM prospecto_eventos WHERE prospecto_id IN (SELECT id FROM prospectos WHERE campana = ?1)').bind(c.id),
+    db.prepare('DELETE FROM prospectos WHERE campana = ?1').bind(c.id),
+    db.prepare('UPDATE recursos SET campana = NULL WHERE campana = ?1').bind(c.id),
+    db.prepare('DELETE FROM campanas WHERE id = ?1 AND version = ?2').bind(c.id, version),
+    cerrojo(db, { entidad: 'campana', entidadId: c.id, accion: 'borrar', antes: { nombre: c.nombre, lugar: c.lugar, prospectos: c.prospectos }, nota: c.nombre }),
   ]);
   return fallo(r);
 }
