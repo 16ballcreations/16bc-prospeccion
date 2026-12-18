@@ -50,7 +50,7 @@ Todo es opcional: sin nada, valen los valores por defecto.
 | `llamada.ofertas` | ninguna | `{ id, nombre, precio }` (precio en `regional.moneda`, o `null`). Sin ofertas, el registro de la llamada no pregunta por ella. |
 | `llamada.siguientePaso` | «Enviar la propuesta» | El próximo paso cuando la llamada sale bien. |
 | `plazos` | `{ seguimiento: 3, trasLlamada: 2, loPiensa: 3, reagendar: 1 }` | Días hasta el próximo paso. `trasLlamada` cuenta días hábiles. |
-| `mapa` | Bogotá: `{ centro: [4.711, -74.0721], zoom: 13, pais: 'co', ciudad: 'Bogotá' }` | Dónde abre el mapa sin puntos y dónde busca las direcciones (Nominatim de OpenStreetMap). `false` quita el mapa. |
+| `mapa` | Bogotá: `{ centro: [4.711, -74.0721], zoom: 13, pais: 'co', ciudad: 'Bogotá' }` | Dónde abre el mapa sin puntos y dónde busca las direcciones (Nominatim de OpenStreetMap). `false` quita el mapa. Con el mapa en la config, igual empieza apagado: «Activar mapa» lo enciende en cada navegador (cookie `panel_mapa`) y, apagado, no se carga Leaflet. |
 | `indicativo` | `'57'` | Un número de 10 cifras sin indicativo se vuelve `wa.me/<indicativo><número>`. |
 | `textos` | `{ nivel: 'Nivel', oferta: 'Oferta candidata' }` | Cómo se llaman en pantalla. |
 
@@ -58,11 +58,13 @@ Todo es opcional: sin nada, valen los valores por defecto.
 
 - **La lista** de una campaña, o de un rubro dentro de ella: el embudo con la cuenta de cada etapa, los niveles, la búsqueda y «Para hoy» (el próximo paso es hoy o ya pasó). Con `?ver=hoy` y sin campaña, «para hoy» de todas.
 - **La ficha:** dónde y cómo escribirle, lo que viste (el gancho), el primer mensaje (se edita y se copia hasta «Ya lo envié», que lo pasa a contactado y agenda el seguimiento), la llamada (agendar y registrar: asistió, meta, dolor, quién decide, presupuesto, oferta, objeciones, resultado), el nivel, la ubicación en el mapa, el seguimiento y el historial.
+- **Campañas** (Prospectos → Campañas): cuántos prospectos tiene cada una, editar su nombre y lugar, y borrarla con todos sus prospectos e historial (pide marcar una casilla; sus recursos pasan a «General»).
+- **Borrar un prospecto** con su historial, desde el botón rojo al final de su ficha (también con casilla). La fila completa queda en la auditoría.
 - **Cada cambio** lleva cerrojo por versión (dos pestañas no se pisan) y queda en la auditoría y en el historial del prospecto.
 - **Agregar a mano** un prospecto, en una campaña que ya existe o en una nueva.
-- **El mapa** de la campaña, con el número del nivel en cada punto y el punto de partida. Teselas de OpenStreetMap y Leaflet desde unpkg con su huella SRI.
+- **El mapa** de la campaña, con el número del nivel en cada punto y el punto de partida. Empieza apagado: «Activar mapa» lo enciende en ese navegador y «Apagar el mapa» lo quita. Teselas de OpenStreetMap y Leaflet desde unpkg con su huella SRI.
 - **Recursos:** guiones y notas en Markdown, por campaña o generales. Llegan con la campaña o se escriben en el panel. Las tablas y el código se ven como texto fijo. Todo pasa por un saneador de HTML con lista blanca.
-- **El embudo en CSV** (`embudo.csv`): una fila por prospecto, con la llamada, para revisarlo en Excel.
+- **Descargar en Excel** (`embudo.csv`): una fila por prospecto, con su etapa, nivel y la llamada, para revisar el embudo en Excel.
 - **Avisos en la portada:** prospectos para hoy y llamadas que ya pasaron sin registrar.
 
 ## La puerta

@@ -2,10 +2,10 @@
 
 Un panel privado en `/admin` para llevar tu prospección de punta a punta:
 
-- **Campañas** de negocios por zona, cargadas desde un JSON con tu investigación.
+- **Campañas** de negocios por zona, cargadas desde un JSON con tu investigación, que se editan y se borran desde el panel.
 - **La lista** con el embudo (Por contactar → Contactado → Respondió → Reunión → Propuesta → Cliente), los **niveles** de prioridad, los rubros y «Para hoy».
 - **La ficha** de cada prospecto: dónde escribirle, lo que viste, el primer mensaje listo para copiar, la llamada (agendar y registrar), el seguimiento y el historial.
-- **El mapa** de la campaña, **recursos** (guiones y notas en Markdown) y **el embudo en CSV** para revisarlo en Excel.
+- **El mapa** de la campaña (opcional: se activa con un botón), **recursos** (guiones y notas en Markdown) y **la descarga en Excel** del embudo.
 
 Corre en Cloudflare (Workers + D1) con el plan gratis, sin medio de pago. Es un proyecto Astro completo y autónomo: todo el código está en este repositorio.
 
