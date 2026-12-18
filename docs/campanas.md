@@ -54,7 +54,7 @@ El comando no toca la base: escribe el SQL para revisarlo, y el mismo fichero va
 
 - la etapa, el próximo paso, el historial y el nivel elegido a mano;
 - el punto marcado a mano en el mapa;
-- el nombre y el lugar de la campaña si se editaron en Prospectos → Campañas (el punto de partida, `origen`, siempre sale del JSON);
+- el nombre y el lugar de la campaña si se editaron en «Campañas» (el punto de partida, `origen`, siempre sale del JSON);
 - el primer mensaje, el contacto o las notas que se editaron en el panel;
 - `descartar` solo descarta a uno que sigue en la etapa inicial.
 

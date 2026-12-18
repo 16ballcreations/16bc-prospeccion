@@ -4,7 +4,6 @@
  * edita en Markdown (con cerrojo por versión). El HTML sale saneado.
  */
 import Panel from '../../../layouts/Panel.astro';
-import Subnav from '../../../prospectos/Subnav.astro';
 import { baseDeDatos, mensaje } from '../../../nucleo/entorno';
 import { formatearFecha } from '../../../nucleo/regional';
 import { rutaPanel } from '../../../nucleo/ruta';
@@ -60,8 +59,7 @@ const editar = !!enviado || Astro.url.searchParams.get('editar') === '1';
 const ok = Astro.url.searchParams.get('ok') === 'guardado';
 ---
 
-<Panel titulo={r.titulo} seccion="prospectos">
-  <Subnav activa="recursos" />
+<Panel titulo={r.titulo} seccion="recursos">
   <p class="pr-migas"><a href={rutaPanel('/prospectos/recursos')}>← Recursos</a> · {r.campana ? (campanas.find((c) => c.id === r!.campana)?.nombre ?? r.campana) : 'General'}</p>
   <h1 class="p-titulo">{r.titulo}</h1>
   {ok && <p class="p-exito" role="status">Guardado.</p>}

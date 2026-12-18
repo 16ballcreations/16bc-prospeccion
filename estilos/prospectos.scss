@@ -1,30 +1,6 @@
 // prospectos.scss — las pantallas de la prospección. Lo importa cada página
 // de src/rutas/admin/prospectos/. Usa los tokens --p-* de panel.scss. Prefijo pr-.
 
-.pr-subnav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-bottom: 1.25rem;
-
-  a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 36px;
-    padding: 0 0.85rem;
-    border: 1px solid var(--p-linea-2);
-    border-radius: var(--p-r-pildora);
-    color: var(--p-tinta-2);
-    font-size: var(--p-t-peq);
-    text-decoration: none;
-
-    &[aria-current='page'] {
-      border-color: var(--p-acento-texto);
-      color: var(--p-acento-texto);
-    }
-  }
-}
-
 .pr-migas {
   font-size: var(--p-t-peq);
   margin-bottom: 0.5rem;
@@ -656,10 +632,6 @@
   }
 }
 
-// --- El mapa apagado ------------------------------------------------------------
-.pr-subnav .pr-subnav__mapa {
-  border-style: dashed;
-}
 
 // --- Alineación de botones ------------------------------------------------------
 // En una fila de campos, el botón baja hasta la línea de los campos: cada

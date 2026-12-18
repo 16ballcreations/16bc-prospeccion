@@ -7,7 +7,6 @@
  * Con ?ver=hoy y sin campaña, «para hoy» de todas las campañas (el aviso de la portada).
  */
 import Panel from '../../../layouts/Panel.astro';
-import Subnav from '../../../prospectos/Subnav.astro';
 import { baseDeDatos, mensaje } from '../../../nucleo/entorno';
 import { rutaPanel } from '../../../nucleo/ruta';
 import { cuentasDeLista, leerCampanas, leerListas, listaProspectos, type Campana, type FilaLista, type Lista } from '../../../prospectos/leer';
@@ -69,8 +68,7 @@ const ambito = campana ? `c=${encodeURIComponent(campana)}${rubro ? `&r=${encode
 const titulo = !campana ? 'Para hoy, todas las campañas' : rubro ? etiquetaRubro(cfg, rubro === '-' ? null : rubro) : (nombres.get(campana) ?? campana);
 ---
 
-<Panel titulo="Prospectos" seccion="prospectos">
-  <Subnav activa="lista" consulta={ambito} />
+<Panel titulo="Prospectos" seccion="prospectos" consulta={ambito}>
   <h1 class="p-titulo">{listas.length ? titulo : 'Todavía no hay prospectos'}</h1>
   {q.get('ok') === 'borrado' && <p class="p-exito" role="status">Prospecto borrado.</p>}
   {sinBase && <p class="p-error" role="alert">No se pudo leer la prospección.</p>}

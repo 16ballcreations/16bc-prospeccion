@@ -171,7 +171,7 @@ console.log('\n=== 5. PROSPECTOS (campaña de ejemplo inventada) ===\n');
   let html = await r.text();
   caso('/admin/prospectos: 200 con la campaña de ejemplo', r.status === 200 && html.includes('Barrio Ejemplo · dic 2026') && html.includes('Panadería La Espiga Inventada'));
   caso('…noindex y no-store', noindex(r) && nostore(r));
-  caso('…con las etapas, los niveles y el menú «Prospectos»', html.includes('Por contactar') && html.includes('Nivel 1') && html.includes('href="/admin/prospectos"'));
+  caso('…con las etapas, los niveles y un solo menú («Prospectos» con su campaña, «Campañas», Nuevo y Excel a la derecha)', html.includes('Por contactar') && html.includes('Nivel 1') && html.includes('href="/admin/prospectos?c=') && html.includes('>Campañas<') && html.includes('class="p-menu__acciones"') && html.includes('Descargar en Excel') && !html.includes('pr-subnav'));
   caso('…y los rubros de la config como listas', html.includes('Comida y bebida') && html.includes('Belleza'));
   html = await pagina('/admin/prospectos?c=barrio-ejemplo-2026-12&nivel=2');
   caso('?nivel=2: solo la barbería', html.includes('Barbería Navaja de Prueba') && !html.includes('Panadería La Espiga Inventada'));

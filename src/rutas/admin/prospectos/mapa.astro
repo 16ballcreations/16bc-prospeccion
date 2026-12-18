@@ -10,7 +10,6 @@
  * navegador y vuelve a `volver` (una ruta del panel) o aquí mismo.
  */
 import Panel from '../../../layouts/Panel.astro';
-import Subnav from '../../../prospectos/Subnav.astro';
 import { baseDeDatos, mensaje } from '../../../nucleo/entorno';
 import { rutaPanel } from '../../../nucleo/ruta';
 import { leerCampanas, leerListas, prospectosDelMapa, type Campana, type FilaMapa, type Lista } from '../../../prospectos/leer';
@@ -100,8 +99,7 @@ const grupos = gruposDeListas(cfg, listas, new Map(campanas.map((x) => [x.id, x.
 const consulta = `c=${encodeURIComponent(campana)}${rubro ? `&r=${encodeURIComponent(rubro)}` : ''}`;
 ---
 
-<Panel titulo="Mapa" seccion="prospectos">
-  <Subnav activa="mapa" consulta={consulta} />
+<Panel titulo="Mapa" seccion="mapa" consulta={consulta}>
   {!encendido ? (
     <section class="p-tarjeta pr-bloque pr-mapa-apagado">
       <h1 class="p-titulo">El mapa está apagado</h1>

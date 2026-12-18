@@ -5,7 +5,6 @@
  * prospectos (con confirmación). Todo con cerrojo por versión.
  */
 import Panel from '../../../layouts/Panel.astro';
-import Subnav from '../../../prospectos/Subnav.astro';
 import { baseDeDatos, mensaje } from '../../../nucleo/entorno';
 import { rutaPanel } from '../../../nucleo/ruta';
 import { campanaPorId, leerCampanas, type Campana } from '../../../prospectos/leer';
@@ -63,8 +62,7 @@ const ok = OK[Astro.url.searchParams.get('ok') ?? ''] ?? '';
 const prospectos = (n: number) => (n === 1 ? '1 prospecto' : `${n} prospectos`);
 ---
 
-<Panel titulo="Campañas" seccion="prospectos">
-  <Subnav activa="campanas" />
+<Panel titulo="Campañas" seccion="campanas">
   <h1 class="p-titulo">Campañas</h1>
   {ok && <p class="p-exito" role="status">{ok}</p>}
   {error && !conError && <p class="p-error" role="alert">{error}</p>}

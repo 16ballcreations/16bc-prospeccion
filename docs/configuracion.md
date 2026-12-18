@@ -58,7 +58,8 @@ Todo es opcional: sin nada, valen los valores por defecto.
 
 - **La lista** de una campaña, o de un rubro dentro de ella: el embudo con la cuenta de cada etapa, los niveles, la búsqueda y «Para hoy» (el próximo paso es hoy o ya pasó). Con `?ver=hoy` y sin campaña, «para hoy» de todas.
 - **La ficha:** dónde y cómo escribirle, lo que viste (el gancho), el primer mensaje (se edita y se copia hasta «Ya lo envié», que lo pasa a contactado y agenda el seguimiento), la llamada (agendar y registrar: asistió, meta, dolor, quién decide, presupuesto, oferta, objeciones, resultado), el nivel, la ubicación en el mapa, el seguimiento y el historial.
-- **Campañas** (Prospectos → Campañas): cuántos prospectos tiene cada una, editar su nombre y lugar, y borrarla con todos sus prospectos e historial (pide marcar una casilla; sus recursos pasan a «General»).
+- **Un solo menú:** Inicio, Prospectos, Campañas, Mapa (o «Activar mapa») y Recursos; a la derecha, los botones «+ Nuevo prospecto» y «Descargar en Excel».
+- **Campañas:** cuántos prospectos tiene cada una, editar su nombre y lugar, y borrarla con todos sus prospectos e historial (pide marcar una casilla; sus recursos pasan a «General»).
 - **Borrar un prospecto** con su historial, desde el botón rojo al final de su ficha (también con casilla). La fila completa queda en la auditoría.
 - **Cada cambio** lleva cerrojo por versión (dos pestañas no se pisan) y queda en la auditoría y en el historial del prospecto.
 - **Agregar a mano** un prospecto, en una campaña que ya existe o en una nueva.

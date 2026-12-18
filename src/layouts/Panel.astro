@@ -5,29 +5,45 @@
  *   - Carga solo los estilos del panel (estilos/panel.scss, que Vite compila).
  *   - Nombre, logo y acento salen de `virtual:panel/config`. El acento se
  *     inyecta como variables en <style>, ya comprobado por la integración.
- *   - El menú sale de integracion/rutas.mjs (`SECCIONES`).
+ *   - El menú, uno solo, sale de integracion/rutas.mjs: `SECCIONES` a la
+ *     izquierda y `ACCIONES` (Nuevo prospecto, Descargar en Excel) como
+ *     botones a la derecha.
  *   - El enlace de ayuda del pie va al WhatsApp de `marca.soporte`, si se dio.
  *
  * `noindex` en dos capas: este <meta> y la cabecera `X-Robots-Tag` que pone
  * el middleware de la puerta a TODA respuesta del panel (la que manda).
  */
 import config from 'virtual:panel/config';
-import { SECCIONES } from '../../integracion/rutas.mjs';
+import { ACCIONES, SECCIONES } from '../../integracion/rutas.mjs';
 import { ruta, rutaPanel } from '../nucleo/ruta';
+import { COOKIE_MAPA } from '../prospectos/panel';
 import '../../estilos/panel.scss';
 
 interface Props {
   titulo: string;
-  /** Clave de la sección activa del menú. */
+  /** Clave de la sección activa del menú: 'inicio', 'prospectos', 'campanas', 'mapa', 'recursos' o 'nuevo'. */
   seccion?: string;
+  /** La campaña y el rubro que se están viendo (`c=…&r=…`): «Prospectos» y «Mapa» abren la misma lista. */
+  consulta?: string;
   /** Solo el lienzo, sin barra ni menú: para «Entrar». */
   desnudo?: boolean;
 }
 
-const { titulo, seccion, desnudo = false } = Astro.props as Props;
+const { titulo, seccion, consulta = '', desnudo = false } = Astro.props as Props;
 const { marca, soporte, panel, regional } = config;
 const enlaceSoporte = soporte ? `https://wa.me/${soporte.whatsapp}?text=${encodeURIComponent(soporte.mensaje)}` : null;
-const secciones = SECCIONES.map((s) => ({ ...s, href: rutaPanel(s.href) }));
+const conProspectos = !!config.prospectos;
+const conMapa = conProspectos && !!(config.prospectos as { mapa?: unknown }).mapa;
+const mapaEncendido = conMapa && Astro.cookies.get(COOKIE_MAPA)?.value === '1';
+const secciones = SECCIONES.filter((s) => s.clave === 'inicio' || conProspectos)
+  .filter((s) => !s.mapa || conMapa)
+  .map((s) => ({
+    ...s,
+    etiqueta: s.mapa && !mapaEncendido ? 'Activar mapa' : s.etiqueta,
+    apagado: !!s.mapa && !mapaEncendido,
+    href: `${rutaPanel(s.href)}${s.lista && consulta ? `?${consulta}` : ''}`,
+  }));
+const acciones = conProspectos ? ACCIONES.map((a) => ({ ...a, href: rutaPanel(a.href) })) : [];
 
 /* Las variables del acento. Valores ya validados como hex por la integración. */
 const variables = [
@@ -75,16 +91,28 @@ const variables = [
           </header>
 
           <nav class="p-menu" aria-label="Secciones del panel">
-            <div class="p-limite">
+            <div class="p-limite p-menu__fila">
               <ul>
                 {secciones.map((s) => (
                   <li>
-                    <a href={s.href} aria-current={s.clave === seccion ? 'page' : undefined}>
+                    <a href={s.href} class={s.apagado ? 'p-menu__apagado' : undefined} aria-current={s.clave === seccion ? 'page' : undefined}>
                       {s.etiqueta}
                     </a>
                   </li>
                 ))}
               </ul>
+              {acciones.length > 0 && (
+                <div class="p-menu__acciones">
+                  {acciones.map((a) => (
+                    <a
+                      class={`p-boton p-boton--chico ${a.acento ? 'p-boton--acento' : 'p-boton--linea'}`}
+                      href={a.href}
+                      download={a.descargar ? '' : undefined}
+                      aria-current={a.clave === seccion ? 'page' : undefined}
+                    >{a.etiqueta}</a>
+                  ))}
+                </div>
+              )}
             </div>
           </nav>
         </>
