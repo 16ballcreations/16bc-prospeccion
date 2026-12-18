@@ -3,6 +3,6 @@
 
 ALTER TABLE campanas ADD COLUMN version INTEGER NOT NULL DEFAULT 1;
 
--- Editada a mano en el panel (nombre, lugar o punto de partida): recargar la
+-- Editada a mano en el panel (nombre o lugar): recargar la
 -- campaña desde su JSON ya no pisa esos campos, como pasa con los prospectos.
 ALTER TABLE campanas ADD COLUMN editada INTEGER NOT NULL DEFAULT 0 CHECK (editada IN (0, 1));

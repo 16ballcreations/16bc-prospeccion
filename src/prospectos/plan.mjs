@@ -167,7 +167,7 @@ export function sqlDeCampana(datos, o = {}) {
     `-- ${prospectos.length} prospecto(s) y ${recursos.length} recurso(s). Revísalo antes de aplicarlo.`,
     `INSERT INTO campanas (id, nombre, lugar, origen_lat, origen_lng) VALUES (${[c.id, c.nombre, c.lugar, c.origen?.lat, c.origen?.lng].map(literal).join(', ')})\n` +
       /* Lo editado a mano en el panel (`editada = 1`) gana a la investigación. */
-      `  ON CONFLICT(id) DO UPDATE SET ${['nombre', 'lugar', 'origen_lat', 'origen_lng'].map((k) => `${k} = CASE WHEN editada = 1 THEN ${k} ELSE excluded.${k} END`).join(', ')}, ` +
+      `  ON CONFLICT(id) DO UPDATE SET ${['nombre', 'lugar'].map((k) => `${k} = CASE WHEN editada = 1 THEN ${k} ELSE excluded.${k} END`).join(', ')}, origen_lat = excluded.origen_lat, origen_lng = excluded.origen_lng, ` +
       "updated_at = datetime('now');",
   ];
   const conservar = (k) => (A_MANO[k] ? `${k} = CASE WHEN ${A_MANO[k]} = 1 THEN ${k} ELSE excluded.${k} END` : `${k} = excluded.${k}`);

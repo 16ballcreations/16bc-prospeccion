@@ -417,8 +417,8 @@ const MINI = mapaActivo(Astro.cookies) && cfg.mapa
     </p>
   </section>
 
-  <details class="p-tarjeta pr-bloque pr-detalles pr-zona-peligro" id="borrar" open={ancla === '#borrar'}>
-    <summary>Borrar este prospecto</summary>
+  <details class="pr-zona-peligro" id="borrar" open={ancla === '#borrar'}>
+    <summary class="p-boton pr-peligro">Borrar prospecto</summary>
     {error && ancla === '#borrar' && <p class="p-error" role="alert">{error}</p>}
     <form method="post" class="pr-form">
       <input type="hidden" name="accion" value="borrar" /><input type="hidden" name="version" value={p.version} />
