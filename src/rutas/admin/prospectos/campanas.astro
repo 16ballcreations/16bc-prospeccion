@@ -1,7 +1,7 @@
 ---
 /**
  * <prefijo>/prospectos/campanas — las campañas: cuántos prospectos tiene cada
- * una, editar su nombre, lugar y punto de partida, y borrarla con todos sus
+ * una, editar su nombre y lugar, y borrarla con todos sus
  * prospectos (con confirmación). Todo con cerrojo por versión.
  */
 import Panel from '../../../layouts/Panel.astro';
@@ -38,8 +38,6 @@ if (Astro.request.method === 'POST') {
         : await guardarCampana(db, actual, version, {
             nombre: String(f.get('nombre') ?? ''),
             lugar: String(f.get('lugar') ?? ''),
-            lat: String(f.get('lat') ?? ''),
-            lng: String(f.get('lng') ?? ''),
           });
     if (r.ok) return Astro.redirect(`${base}?ok=${accion === 'borrar' ? 'borrada' : 'guardada'}`, 303);
     error = textoDe(r);
@@ -93,10 +91,6 @@ const prospectos = (n: number) => (n === 1 ? '1 prospecto' : `${n} prospectos`);
           <input type="hidden" name="accion" value="editar" /><input type="hidden" name="id" value={c.id} /><input type="hidden" name="version" value={c.version} />
           <label class="p-campo"><span class="p-campo__etiqueta">Nombre</span><input name="nombre" required maxlength="80" value={c.nombre} /></label>
           <label class="p-campo"><span class="p-campo__etiqueta">Lugar <span class="p-campo__ayuda">(opcional: el punto de partida de las visitas)</span></span><input name="lugar" maxlength="160" value={c.lugar ?? ''} /></label>
-          <div class="pr-fila">
-            <label class="p-campo"><span class="p-campo__etiqueta">Latitud</span><input name="lat" inputmode="decimal" value={c.origen_lat ?? ''} placeholder="4.6097" /></label>
-            <label class="p-campo"><span class="p-campo__etiqueta">Longitud</span><input name="lng" inputmode="decimal" value={c.origen_lng ?? ''} placeholder="-74.0817" /></label>
-          </div>
           <p class="p-nota">Lo que cambies aquí se queda aunque vuelvas a cargar la campaña desde su JSON.</p>
           <button class="p-boton p-boton--acento" type="submit">Guardar</button>
         </form>

@@ -59,7 +59,7 @@ npx wrangler login
 
 - **Cargar o recargar una campaña:** `cargar-prospectos` + `d1 execute --remote`. Recargar refresca la investigación y agrega los nuevos, pero nunca pisa lo trabajado en el panel (etapas, notas, mensajes editados, historial).
 - **Agregar uno a mano:** Prospectos → Nuevo.
-- **Editar o borrar una campaña:** Prospectos → Campañas. Borrarla se lleva sus prospectos y su historial; sus recursos pasan a «General». Lo que edites ahí (nombre, lugar, punto de partida) no lo pisa recargar el JSON.
+- **Editar o borrar una campaña:** Prospectos → Campañas. Borrarla se lleva sus prospectos y su historial; sus recursos pasan a «General». Lo que edites ahí (nombre y lugar) no lo pisa recargar el JSON.
 - **Borrar un prospecto:** al final de su ficha, «Borrar este prospecto». Si sigue en el JSON de la campaña, recargarla lo vuelve a crear.
 - **El mapa:** empieza apagado; «Activar mapa» lo enciende en ese navegador hasta que lo apagues.
 - **Revisar el embudo:** Prospectos → Descargar en Excel.

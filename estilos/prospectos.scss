@@ -629,8 +629,31 @@
   }
 }
 
+// Borrar un prospecto: un botón rojo al final de la ficha; al tocarlo se abre
+// la confirmación en un recuadro rojo.
 .pr-zona-peligro {
-  border-color: color-mix(in srgb, var(--p-aviso) 45%, transparent);
+  margin-top: 1.5rem;
+
+  > summary {
+    list-style: none;
+    width: max-content;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  &[open] > summary {
+    margin-bottom: 0.75rem;
+  }
+
+  > form {
+    padding: 1rem;
+    background: var(--p-tarjeta);
+    border: 1px solid color-mix(in srgb, var(--p-aviso) 55%, transparent);
+    border-radius: var(--p-r-mini);
+  }
 }
 
 // --- El mapa apagado ------------------------------------------------------------

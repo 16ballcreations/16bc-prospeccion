@@ -517,34 +517,22 @@ export async function borrarProspecto(db: BaseEscritura, p: FilaProspecto, versi
 export interface ValoresCampana {
   nombre: string;
   lugar?: string;
-  lat?: string;
-  lng?: string;
 }
 
 /**
- * Edita el nombre, el lugar y el punto de partida de una campaña. El id (el
- * slug) no cambia: es lo que une la campaña con su JSON. Queda marcada como
- * editada: recargar el JSON ya no pisa estos campos.
+ * Edita el nombre y el lugar de una campaña. El id (el slug) no cambia: es lo
+ * que une la campaña con su JSON. El punto de partida (lat/lng) no se toca
+ * aquí: viene del JSON. Queda marcada como editada: recargar el JSON ya no
+ * pisa el nombre ni el lugar.
  */
 export async function guardarCampana(db: BaseEscritura, c: Campana, version: number, v: ValoresCampana): Promise<Resultado> {
   const nombre = (v.nombre ?? '').trim().slice(0, 80);
   if (!nombre) return { ok: false, motivo: 'invalido', detalle: 'Escribe el nombre de la campaña.' };
   const lugar = (v.lugar ?? '').trim().slice(0, 160) || null;
-  const latTxt = (v.lat ?? '').trim().replace(',', '.');
-  const lngTxt = (v.lng ?? '').trim().replace(',', '.');
-  let lat: number | null = null;
-  let lng: number | null = null;
-  if (latTxt || lngTxt) {
-    lat = Number(latTxt);
-    lng = Number(lngTxt);
-    if (!latTxt || !lngTxt || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-      return { ok: false, motivo: 'invalido', detalle: 'El punto de partida necesita latitud y longitud válidas (o déjalas las dos vacías).' };
-    }
-  }
-  if (nombre === c.nombre && lugar === c.lugar && lat === c.origen_lat && lng === c.origen_lng) return { ok: true };
+  if (nombre === c.nombre && lugar === c.lugar) return { ok: true };
   const r = await guardar(db, [
-    actualizarConVersion(db, 'campanas', c.id, version, { nombre, lugar, origen_lat: lat, origen_lng: lng, editada: 1 }),
-    cerrojo(db, { entidad: 'campana', entidadId: c.id, accion: 'editar', antes: { nombre: c.nombre, lugar: c.lugar, origen_lat: c.origen_lat, origen_lng: c.origen_lng } }),
+    actualizarConVersion(db, 'campanas', c.id, version, { nombre, lugar, editada: 1 }),
+    cerrojo(db, { entidad: 'campana', entidadId: c.id, accion: 'editar', antes: { nombre: c.nombre, lugar: c.lugar } }),
   ]);
   return fallo(r);
 }
