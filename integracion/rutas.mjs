@@ -15,6 +15,7 @@ export const RUTAS = [
   ['/salir', 'src/rutas/admin/salir.ts'],
   ['/prospectos', 'src/rutas/admin/prospectos/index.astro'],
   ['/prospectos/nuevo', 'src/rutas/admin/prospectos/nuevo.astro'],
+  ['/prospectos/campanas', 'src/rutas/admin/prospectos/campanas.astro'],
   ['/prospectos/mapa', 'src/rutas/admin/prospectos/mapa.astro'],
   ['/prospectos/embudo.csv', 'src/rutas/admin/prospectos/embudo.csv.ts'],
   ['/prospectos/recursos', 'src/rutas/admin/prospectos/recursos.astro'],

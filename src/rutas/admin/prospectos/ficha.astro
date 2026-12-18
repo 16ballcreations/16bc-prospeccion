@@ -14,7 +14,7 @@ import { baseDeDatos, mensaje } from '../../../nucleo/entorno';
 import { formatearFecha, formatearPrecio } from '../../../nucleo/regional';
 import { rutaPanel } from '../../../nucleo/ruta';
 import { campanaPorId, centroDeCampana, eventosDe, prospectoPorId, type Campana, type Evento, type FilaProspecto } from '../../../prospectos/leer';
-import { aplicarAccion } from '../../../prospectos/escribir';
+import { aplicarAccion, borrarProspecto } from '../../../prospectos/escribir';
 import {
   ASISTIO,
   cuandoLlamada,
@@ -29,7 +29,7 @@ import {
   TEMPERATURA,
   ultimaLlamada,
 } from '../../../prospectos/modelo';
-import { cfgProspectos, contexto, estadoDe, GEO, LEAFLET, textoDe, tintaSobre } from '../../../prospectos/panel';
+import { cfgProspectos, contexto, estadoDe, GEO, LEAFLET, mapaActivo, textoDe, tintaSobre } from '../../../prospectos/panel';
 import '../../../../estilos/prospectos.scss';
 
 export const prerender = false;
@@ -62,11 +62,26 @@ if (Astro.request.method === 'POST') {
     const actual = await prospectoPorId(db, id);
     if (!actual) return new Response(null, { status: 404 });
     const accion = String(datos.accion ?? '');
-    const r = await aplicarAccion(db, cfg, actual, accion, datos, contexto());
-    if (r.ok) return Astro.redirect(`${rutaPanel(`/prospectos/${id}`)}?ok=${encodeURIComponent(accion)}${r.ancla ?? ''}`, 303);
-    error = textoDe(r);
-    ancla = r.ancla ?? '';
-    Astro.response.status = estadoDe(r);
+    if (accion === 'borrar') {
+      /* Borrar sale de la ficha: vuelve a la lista de su campaña. */
+      const r =
+        datos.confirmar === '1'
+          ? await borrarProspecto(db, actual, Number(datos.version))
+          : ({ ok: false, motivo: 'invalido', detalle: 'Marca la casilla para confirmar que quieres borrarlo.', ancla: '#borrar' } as const);
+      if (r.ok) return Astro.redirect(`${rutaPanel('/prospectos')}?c=${encodeURIComponent(actual.campana)}&ok=borrado`, 303);
+      error = textoDe(r);
+      ancla = '#borrar';
+      Astro.response.status = estadoDe(r);
+    }
+    const r = accion === 'borrar' ? null : await aplicarAccion(db, cfg, actual, accion, datos, contexto());
+    if (!r) {
+      /* ya resuelto arriba */
+    } else if (r.ok) return Astro.redirect(`${rutaPanel(`/prospectos/${id}`)}?ok=${encodeURIComponent(accion)}${r.ancla ?? ''}`, 303);
+    else {
+      error = textoDe(r);
+      ancla = r.ancla ?? '';
+      Astro.response.status = estadoDe(r);
+    }
   } catch (fallo) {
     console.error('[prospectos] ficha:', mensaje(fallo));
     error = 'No se pudo guardar en este momento. Inténtalo otra vez en un minuto.';
@@ -106,7 +121,7 @@ const mapsDe = p.lat !== null ? `${p.lat},${p.lng}` : p.direccion ? [p.direccion
 const enMaps = mapsDe ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsDe)}` : null;
 const volver = `${rutaPanel('/prospectos')}?c=${encodeURIComponent(p.campana)}${p.rubro ? `&r=${encodeURIComponent(p.rubro)}` : ''}`;
 const enlaceCorto = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '');
-const MINI = cfg.mapa
+const MINI = mapaActivo(Astro.cookies) && cfg.mapa
   ? {
       lat: p.lat,
       lng: p.lng,
@@ -138,7 +153,7 @@ const MINI = cfg.mapa
     </p>
   </header>
   {ok && <p class="p-exito" role="status">{ok}</p>}
-  {error && <p class="p-error" role="alert" data-ancla={ancla}>{error}</p>}
+  {error && ancla !== '#borrar' && <p class="p-error" role="alert" data-ancla={ancla}>{error}</p>}
 
   <div class="pr-dos">
     <section class="p-tarjeta pr-bloque" id="contacto">
@@ -331,6 +346,17 @@ const MINI = cfg.mapa
       </form>
     </section>
   )}
+  {!MINI && cfg.mapa && (
+    <section class="p-tarjeta pr-bloque" id="ubicacion">
+      <h2 class="p-seccion__titulo">Ubicación</h2>
+      <form method="post" action={rutaPanel('/prospectos/mapa')} class="pr-fila pr-fila--buscar">
+        <input type="hidden" name="accion" value="activar" />
+        <input type="hidden" name="volver" value={`${rutaPanel(`/prospectos/${p.id}`)}#ubicacion`} />
+        <span class="pr-sub">{p.lat !== null ? 'Ya está ubicado.' : 'Todavía no está ubicado.'} El mapa está apagado.</span>
+        <button class="p-boton p-boton--linea p-boton--chico" type="submit">Activar mapa</button>
+      </form>
+    </section>
+  )}
 
   <div class="pr-dos">
     <section class="p-tarjeta pr-bloque" id="seguimiento">
@@ -390,6 +416,20 @@ const MINI = cfg.mapa
       {p.puntaje !== null && ` · puntaje ${p.puntaje}`}
     </p>
   </section>
+
+  <details class="p-tarjeta pr-bloque pr-detalles pr-zona-peligro" id="borrar" open={ancla === '#borrar'}>
+    <summary>Borrar este prospecto</summary>
+    {error && ancla === '#borrar' && <p class="p-error" role="alert">{error}</p>}
+    <form method="post" class="pr-form">
+      <input type="hidden" name="accion" value="borrar" /><input type="hidden" name="version" value={p.version} />
+      <label class="pr-confirmar">
+        <input type="checkbox" name="confirmar" value="1" required />
+        Sí, borrar «{p.negocio}» con todo su historial. No se puede deshacer.
+      </label>
+      <p class="p-nota">Si sigue en el JSON de la campaña y la vuelves a cargar, aparece de nuevo, pero sin lo que trabajaste aquí.</p>
+      <button class="p-boton pr-peligro" type="submit">Borrar el prospecto</button>
+    </form>
+  </details>
 
   {MINI && <script is:inline src={LEAFLET.js} integrity={LEAFLET.jsIntegridad} crossorigin="anonymous"></script>}
   {MINI && <link rel="stylesheet" href={LEAFLET.css} integrity={LEAFLET.cssIntegridad} crossorigin="anonymous" />}

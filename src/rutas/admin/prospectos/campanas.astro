@@ -1,0 +1,116 @@
+---
+/**
+ * <prefijo>/prospectos/campanas — las campañas: cuántos prospectos tiene cada
+ * una, editar su nombre, lugar y punto de partida, y borrarla con todos sus
+ * prospectos (con confirmación). Todo con cerrojo por versión.
+ */
+import Panel from '../../../layouts/Panel.astro';
+import Subnav from '../../../prospectos/Subnav.astro';
+import { baseDeDatos, mensaje } from '../../../nucleo/entorno';
+import { rutaPanel } from '../../../nucleo/ruta';
+import { campanaPorId, leerCampanas, type Campana } from '../../../prospectos/leer';
+import { borrarCampana, guardarCampana } from '../../../prospectos/escribir';
+import { FORMA_CAMPANA } from '../../../prospectos/modelo';
+import { estadoDe, textoDe } from '../../../prospectos/panel';
+import '../../../../estilos/prospectos.scss';
+
+export const prerender = false;
+
+const db = baseDeDatos(Astro.locals);
+const base = rutaPanel('/prospectos/campanas');
+
+let error = '';
+let conError = '';
+if (Astro.request.method === 'POST') {
+  try {
+    const f = await Astro.request.formData();
+    const id = String(f.get('id') ?? '');
+    if (!FORMA_CAMPANA.test(id)) return new Response(null, { status: 404 });
+    const actual = await campanaPorId(db, id);
+    if (!actual) return new Response(null, { status: 404 });
+    const version = Number(f.get('version'));
+    const accion = String(f.get('accion') ?? '');
+    const r =
+      accion === 'borrar'
+        ? f.get('confirmar') === '1'
+          ? await borrarCampana(db, actual, version)
+          : ({ ok: false, motivo: 'invalido', detalle: 'Marca la casilla para confirmar que quieres borrarla.' } as const)
+        : await guardarCampana(db, actual, version, {
+            nombre: String(f.get('nombre') ?? ''),
+            lugar: String(f.get('lugar') ?? ''),
+            lat: String(f.get('lat') ?? ''),
+            lng: String(f.get('lng') ?? ''),
+          });
+    if (r.ok) return Astro.redirect(`${base}?ok=${accion === 'borrar' ? 'borrada' : 'guardada'}`, 303);
+    error = textoDe(r);
+    conError = id;
+    Astro.response.status = estadoDe(r);
+  } catch (fallo) {
+    console.error('[prospectos] campañas:', mensaje(fallo));
+    error = 'No se pudo guardar en este momento. Inténtalo otra vez en un minuto.';
+    Astro.response.status = 500;
+  }
+}
+
+let campanas: Campana[] = [];
+let sinBase = false;
+try {
+  campanas = await leerCampanas(db);
+} catch (fallo) {
+  console.error('[prospectos] leer campañas:', mensaje(fallo));
+  sinBase = true;
+}
+const OK: Record<string, string> = { guardada: 'Campaña guardada.', borrada: 'Campaña borrada, con sus prospectos.' };
+const ok = OK[Astro.url.searchParams.get('ok') ?? ''] ?? '';
+const prospectos = (n: number) => (n === 1 ? '1 prospecto' : `${n} prospectos`);
+---
+
+<Panel titulo="Campañas" seccion="prospectos">
+  <Subnav activa="campanas" />
+  <h1 class="p-titulo">Campañas</h1>
+  {ok && <p class="p-exito" role="status">{ok}</p>}
+  {error && !conError && <p class="p-error" role="alert">{error}</p>}
+  {sinBase && <p class="p-error" role="alert">No se pudieron leer las campañas.</p>}
+
+  {!sinBase && !campanas.length && (
+    <p class="p-vacio">Todavía no hay campañas. Carga una desde su JSON o crea una al agregar un <a href={rutaPanel('/prospectos/nuevo')}>prospecto nuevo</a>.</p>
+  )}
+
+  {campanas.map((c) => (
+    <section class="p-tarjeta pr-bloque pr-campana" id={`campana-${c.id}`}>
+      <header class="pr-campana__cabeza">
+        <div>
+          <h2 class="p-seccion__titulo">{c.nombre}</h2>
+          <p class="pr-sub">{prospectos(c.prospectos)}{c.lugar ? ` · ${c.lugar}` : ''} · <span class="pr-mono">{c.id}</span>{c.editada ? ' · editada a mano' : ''}</p>
+        </div>
+        <a class="p-boton p-boton--linea p-boton--chico" href={`${rutaPanel('/prospectos')}?c=${encodeURIComponent(c.id)}`}>Ver la lista</a>
+      </header>
+      {error && conError === c.id && <p class="p-error" role="alert">{error}</p>}
+
+      <details class="pr-detalles" open={conError === c.id}>
+        <summary>Editar</summary>
+        <form method="post" action={`${base}#campana-${c.id}`} class="pr-form">
+          <input type="hidden" name="accion" value="editar" /><input type="hidden" name="id" value={c.id} /><input type="hidden" name="version" value={c.version} />
+          <label class="p-campo"><span class="p-campo__etiqueta">Nombre</span><input name="nombre" required maxlength="80" value={c.nombre} /></label>
+          <label class="p-campo"><span class="p-campo__etiqueta">Lugar <span class="p-campo__ayuda">(opcional: el punto de partida de las visitas)</span></span><input name="lugar" maxlength="160" value={c.lugar ?? ''} /></label>
+          <div class="pr-fila">
+            <label class="p-campo"><span class="p-campo__etiqueta">Latitud</span><input name="lat" inputmode="decimal" value={c.origen_lat ?? ''} placeholder="4.6097" /></label>
+            <label class="p-campo"><span class="p-campo__etiqueta">Longitud</span><input name="lng" inputmode="decimal" value={c.origen_lng ?? ''} placeholder="-74.0817" /></label>
+          </div>
+          <p class="p-nota">Lo que cambies aquí se queda aunque vuelvas a cargar la campaña desde su JSON.</p>
+          <button class="p-boton p-boton--acento" type="submit">Guardar</button>
+        </form>
+
+        <form method="post" action={`${base}#campana-${c.id}`} class="pr-borrar pr-form">
+          <input type="hidden" name="accion" value="borrar" /><input type="hidden" name="id" value={c.id} /><input type="hidden" name="version" value={c.version} />
+          <label class="pr-confirmar">
+            <input type="checkbox" name="confirmar" value="1" required />
+            Sí, borrar «{c.nombre}» y sus {prospectos(c.prospectos)}, con todo su historial. No se puede deshacer.
+          </label>
+          <p class="p-nota">Sus recursos no se borran: pasan a «General».</p>
+          <button class="p-boton pr-peligro" type="submit">Borrar la campaña</button>
+        </form>
+      </details>
+    </section>
+  ))}
+</Panel>

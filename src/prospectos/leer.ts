@@ -65,6 +65,10 @@ export interface Campana {
   lugar: string | null;
   origen_lat: number | null;
   origen_lng: number | null;
+  /** Para el cerrojo al editarla o borrarla. */
+  version: number;
+  /** 1 = editada a mano: recargar su JSON no pisa nombre, lugar ni punto de partida. */
+  editada: number;
   prospectos: number;
 }
 
@@ -86,7 +90,7 @@ export async function leerCampanas(db: BaseLectura): Promise<Campana[]> {
   return (
     await db
       .prepare(
-        `SELECT c.id, c.nombre, c.lugar, c.origen_lat, c.origen_lng, (SELECT COUNT(*) FROM prospectos p WHERE p.campana = c.id) AS prospectos
+        `SELECT c.id, c.nombre, c.lugar, c.origen_lat, c.origen_lng, c.version, c.editada, (SELECT COUNT(*) FROM prospectos p WHERE p.campana = c.id) AS prospectos
            FROM campanas c ORDER BY c.created_at DESC, c.id DESC`,
       )
       .all<Campana>()
@@ -192,7 +196,7 @@ export async function eventosDe(db: BaseLectura, id: number): Promise<Evento[]> 
 export async function campanaPorId(db: BaseLectura, id: string): Promise<Campana | null> {
   return db
     .prepare(
-      `SELECT c.id, c.nombre, c.lugar, c.origen_lat, c.origen_lng, (SELECT COUNT(*) FROM prospectos p WHERE p.campana = c.id) AS prospectos
+      `SELECT c.id, c.nombre, c.lugar, c.origen_lat, c.origen_lng, c.version, c.editada, (SELECT COUNT(*) FROM prospectos p WHERE p.campana = c.id) AS prospectos
          FROM campanas c WHERE c.id = ?1`,
     )
     .bind(id)

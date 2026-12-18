@@ -4,6 +4,10 @@
  * con el número de su nivel, y el punto de partida de la campaña. Filtros por
  * nivel y por etapa (en el navegador).
  * Con `prospectos.mapa: false` no existe: vuelve a la lista.
+ *
+ * El mapa empieza apagado: esta página muestra «Activar mapa» y no carga
+ * Leaflet. POST accion=activar|apagar pone o quita la cookie de este
+ * navegador y vuelve a `volver` (una ruta del panel) o aquí mismo.
  */
 import Panel from '../../../layouts/Panel.astro';
 import Subnav from '../../../prospectos/Subnav.astro';
@@ -11,13 +15,33 @@ import { baseDeDatos, mensaje } from '../../../nucleo/entorno';
 import { rutaPanel } from '../../../nucleo/ruta';
 import { leerCampanas, leerListas, prospectosDelMapa, type Campana, type FilaMapa, type Lista } from '../../../prospectos/leer';
 import { etapaDe, etiquetaEtapa, etiquetaRubro, nivelEfectivo } from '../../../prospectos/modelo';
-import { cfgProspectos, elegirLista, GEO, gruposDeListas, LEAFLET, tintaSobre } from '../../../prospectos/panel';
+import { cfgProspectos, COOKIE_MAPA, elegirLista, GEO, gruposDeListas, LEAFLET, mapaActivo, tintaSobre } from '../../../prospectos/panel';
 import '../../../../estilos/prospectos.scss';
 
 export const prerender = false;
 
 const cfg = cfgProspectos();
 if (!cfg.mapa) return Astro.redirect(rutaPanel('/prospectos'), 303);
+
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const volver = String(f.get('volver') ?? '');
+  /* Solo rutas del propio panel: nada de `//otro.sitio` ni direcciones completas. */
+  const destino = volver.startsWith(`${rutaPanel('')}/`) && !volver.startsWith('//') && !volver.includes('\\') ? volver : `${rutaPanel('/prospectos/mapa')}${Astro.url.search}`;
+  if (f.get('accion') === 'apagar') {
+    Astro.cookies.delete(COOKIE_MAPA, { path: rutaPanel('') });
+  } else {
+    Astro.cookies.set(COOKIE_MAPA, '1', {
+      path: rutaPanel(''),
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: Astro.url.protocol === 'https:',
+      maxAge: 60 * 60 * 24 * 365,
+    });
+  }
+  return Astro.redirect(destino, 303);
+}
+const encendido = mapaActivo(Astro.cookies);
 
 let listas: Lista[] = [];
 let campanas: Campana[] = [];
@@ -29,7 +53,7 @@ try {
   [listas, campanas] = await Promise.all([leerListas(db), leerCampanas(db)]);
   if (!listas.length) return Astro.redirect(rutaPanel('/prospectos'), 303);
   ({ campana, rubro } = elegirLista(listas, campanas.map((c) => c.id), Astro.url.searchParams));
-  filas = await prospectosDelMapa(db, { campana, rubro });
+  if (encendido) filas = await prospectosDelMapa(db, { campana, rubro });
 } catch (fallo) {
   console.error('[prospectos] mapa:', mensaje(fallo));
 }
@@ -78,6 +102,17 @@ const consulta = `c=${encodeURIComponent(campana)}${rubro ? `&r=${encodeURICompo
 
 <Panel titulo="Mapa" seccion="prospectos">
   <Subnav activa="mapa" consulta={consulta} />
+  {!encendido ? (
+    <section class="p-tarjeta pr-bloque pr-mapa-apagado">
+      <h1 class="p-titulo">El mapa está apagado</h1>
+      <p>Así el panel carga más rápido y no pide el mapa a internet. Actívalo cuando quieras ver los prospectos en el mapa o marcar dónde está cada uno. Queda encendido en este navegador hasta que lo apagues.</p>
+      <form method="post" action={`${rutaPanel("/prospectos/mapa")}?${consulta}`}>
+        <input type="hidden" name="accion" value="activar" />
+        <button class="p-boton p-boton--acento" type="submit">Activar mapa</button>
+      </form>
+    </section>
+  ) : (
+  <>
   <h1 class="p-titulo">{rubro ? etiquetaRubro(cfg, rubro === '-' ? null : rubro) : (c?.nombre ?? 'Dónde están')}</h1>
   <form method="get" class="pr-elegir">
     <label class="p-campo p-campo--compacto">
@@ -131,6 +166,12 @@ const consulta = `c=${encodeURIComponent(campana)}${rubro ? `&r=${encodeURICompo
   <script is:inline src={LEAFLET.js} integrity={LEAFLET.jsIntegridad} crossorigin="anonymous"></script>
   <link rel="stylesheet" href={LEAFLET.css} integrity={LEAFLET.cssIntegridad} crossorigin="anonymous" />
   <script type="application/json" id="pr-mapa-datos" set:html={JSON.stringify(DATOS).replace(/</g, '\\u003c')} />
+  <form method="post" action={`${rutaPanel("/prospectos/mapa")}?${consulta}`} class="pr-borrar">
+    <input type="hidden" name="accion" value="apagar" />
+    <button class="pr-quitar" type="submit">Apagar el mapa</button>
+  </form>
+  </>
+  )}
 </Panel>
 
 <script>

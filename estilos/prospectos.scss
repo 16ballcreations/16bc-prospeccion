@@ -586,3 +586,68 @@
     gap: 0.6rem;
   }
 }
+
+// --- Campañas y borrar -----------------------------------------------------------
+.pr-campana__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+
+  .p-seccion__titulo {
+    margin-bottom: 0.25rem;
+  }
+}
+
+.pr-confirmar {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: var(--p-t-peq);
+  color: var(--p-tinta-2);
+  line-height: 1.45;
+  cursor: pointer;
+
+  input {
+    flex: none;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-top: 0.1rem;
+    accent-color: var(--p-aviso);
+  }
+}
+
+.pr-peligro {
+  border-color: var(--p-aviso);
+  color: var(--p-aviso);
+
+  &:hover,
+  &:focus-visible {
+    background: var(--p-aviso);
+    color: #111111;
+  }
+}
+
+.pr-zona-peligro {
+  border-color: color-mix(in srgb, var(--p-aviso) 45%, transparent);
+}
+
+// --- El mapa apagado ------------------------------------------------------------
+.pr-subnav .pr-subnav__mapa {
+  border-style: dashed;
+}
+
+// --- Alineación de botones ------------------------------------------------------
+// En una fila de campos, el botón baja hasta la línea de los campos: cada
+// .p-campo lleva 1rem debajo y el botón no, así que quedaba descolgado.
+.pr-fila:not(.pr-fila--buscar) > :not(.p-campo) {
+  margin-bottom: 1rem;
+}
+
+// Una nota justo encima de un botón no se le pega.
+.p-nota + .pr-ancho,
+.p-nota + .p-boton,
+.p-nota + .pr-botones {
+  margin-top: 0.75rem;
+}
